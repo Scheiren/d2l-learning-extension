@@ -56,8 +56,8 @@
 
 ### Cách 1: Build từ mã nguồn
 ```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
+git clone https://github.com/Scheiren/d2l-learning-extension.git
+cd d2l-learning-extension
 npm install
 npm run build
 ```

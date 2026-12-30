@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Pause, Play, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { ParameterSpec } from '../../types/visual-spec';
 import { t } from '../../i18n/messages';
@@ -57,33 +58,47 @@ export const ParameterSliders: React.FC<ParameterSlidersProps> = ({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: 8,
+          marginBottom: 10,
         }}
       >
-        <span style={{ fontWeight: 700, fontSize: 12, color: '#e6db74' }}>
-          ⚙ {t(lang, 'slidersTitle')}
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontWeight: 700,
+            fontSize: 12,
+            color: 'var(--mk-yellow)',
+          }}
+        >
+          <SlidersHorizontal size={13} />
+          <span>{t(lang, 'slidersTitle')}</span>
         </span>
         <div style={{ display: 'flex', gap: 6 }}>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '2px 8px', fontSize: 11 }}
+            style={{ padding: '3px 8px', fontSize: 11 }}
             onClick={() =>
               setSweepingParam((prev) => (prev ? null : parameters[0].name))
             }
           >
-            {sweepingParam ? `⏸ ${t(lang, 'stopSweep')}` : `▶ ${t(lang, 'playSweep')}`}
+            {sweepingParam ? <Pause size={11} /> : <Play size={11} />}
+            <span>
+              {sweepingParam ? t(lang, 'stopSweep') : t(lang, 'playSweep')}
+            </span>
           </button>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '2px 8px', fontSize: 11 }}
+            style={{ padding: '3px 8px', fontSize: 11 }}
             onClick={() => {
               setSweepingParam(null);
               onReset();
             }}
           >
-            ↺ {t(lang, 'resetParams')}
+            <RotateCcw size={11} />
+            <span>{t(lang, 'resetParams')}</span>
           </button>
         </div>
       </div>
@@ -94,7 +109,7 @@ export const ParameterSliders: React.FC<ParameterSlidersProps> = ({
           <div key={p.name} className="mk-slider-row">
             <span
               style={{
-                color: '#66d9ef',
+                color: 'var(--mk-cyan)',
                 fontWeight: 600,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',

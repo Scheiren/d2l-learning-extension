@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
+import { Download, ZoomIn, ZoomOut } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { PlotSpec } from '../../types/visual-spec';
 import {
@@ -203,28 +204,29 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '2px 7px' }}
+            style={{ padding: '4px 6px' }}
             onClick={() => setZoomFactor((z) => Math.max(0.25, z * 0.75))}
             title="Zoom In"
           >
-            +
+            <ZoomIn size={13} />
           </button>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '2px 7px' }}
+            style={{ padding: '4px 6px' }}
             onClick={() => setZoomFactor((z) => Math.min(4, z * 1.33))}
             title="Zoom Out"
           >
-            −
+            <ZoomOut size={13} />
           </button>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '2px 8px', fontSize: 11 }}
+            style={{ padding: '4px 8px', fontSize: 11 }}
             onClick={downloadSvg}
           >
-            ⬇ {t(lang, 'exportSvg')}
+            <Download size={12} />
+            <span>{t(lang, 'exportSvg')}</span>
           </button>
         </div>
       </div>
@@ -235,8 +237,8 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
         style={{
           width: '100%',
           height: 'auto',
-          background: '#1e1f1c',
-          borderRadius: 8,
+          background: '#181915',
+          borderRadius: 9,
           border: '1px solid rgba(248,248,242,0.1)',
           cursor: 'crosshair',
         }}
@@ -258,6 +260,13 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
               height={height - pad.top - pad.bottom}
             />
           </clipPath>
+          <filter id="mk-curve-glow" x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </defs>
 
         {/* Grid lines */}
@@ -328,8 +337,9 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
               d={lineGen(c.pts) ?? ''}
               fill="none"
               stroke={c.spec.color}
-              strokeWidth={c.spec.isDerivative ? 1.9 : 2.5}
+              strokeWidth={c.spec.isDerivative ? 1.9 : 2.6}
               strokeDasharray={c.spec.dashed ? '6 4' : undefined}
+              filter={c.spec.isDerivative ? undefined : 'url(#mk-curve-glow)'}
             />
           ))}
 

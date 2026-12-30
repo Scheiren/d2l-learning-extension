@@ -1,4 +1,15 @@
 import React, { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  BookMarked,
+  Bot,
+  Grid2x2,
+  Search,
+  Sigma,
+  Sparkles,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 import { buildVisualSpecFromSelection } from '../../src/engine/math-ast';
 import { t } from '../../src/i18n/messages';
 import {
@@ -23,10 +34,20 @@ import type { VisualSpec } from '../../src/types/visual-spec';
 import { VisualWorkspaceCard } from '../../src/components/studio/VisualWorkspaceCard';
 import { MermaidDiagram } from '../../src/components/diagrams/MermaidDiagram';
 
-const DEMO_BUNDLES: Array<{ labelVi: string; labelEn: string; bundle: SelectionBundle }> = [
+const DEMO_BUNDLES: Array<{
+  kind: 'tensor' | 'plot' | 'group';
+  labelVi: string;
+  labelEn: string;
+  subVi: string;
+  subEn: string;
+  bundle: SelectionBundle;
+}> = [
   {
-    labelVi: '▦ 1.1.3.2 Tensor Broadcasting (3×1) + (1×2)',
-    labelEn: '▦ 1.1.3.2 Tensor Broadcasting (3×1) + (1×2)',
+    kind: 'tensor',
+    labelVi: '1.1.3.2 Tensor Broadcasting (3×1) + (1×2)',
+    labelEn: '1.1.3.2 Tensor Broadcasting (3×1) + (1×2)',
+    subVi: 'Lưới Tensor tương tác, ô nhân bản ảo & bước nhảy stride',
+    subEn: 'Interactive Tensor grid, virtual broadcast cells & memory strides',
     bundle: {
       id: 'demo-broadcast',
       mode: 'topic',
@@ -51,8 +72,11 @@ const DEMO_BUNDLES: Array<{ labelVi: string; labelEn: string; bundle: SelectionB
     },
   },
   {
-    labelVi: '📈 1.4.1 Đạo hàm & Tiếp tuyến L(w) = 3w² − 4w + 2',
-    labelEn: '📈 1.4.1 Derivative & Tangent L(w) = 3w² − 4w + 2',
+    kind: 'plot',
+    labelVi: '1.4.1 Đạo hàm & Tiếp tuyến L(w) = 3w² − 4w + 2',
+    labelEn: '1.4.1 Derivative & Tangent L(w) = 3w² − 4w + 2',
+    subVi: 'Đồ thị 2D, cực tiểu toàn cục, bảng giá trị & đồ thị Autograd',
+    subEn: '2D curve, global minimum, live table & Reverse-Mode Autograd DAG',
     bundle: {
       id: 'demo-calculus',
       mode: 'single',
@@ -77,8 +101,11 @@ const DEMO_BUNDLES: Array<{ labelVi: string; labelEn: string; bundle: SelectionB
     },
   },
   {
-    labelVi: '∑ Nhóm Hàm Kích hoạt (ReLU • Sigmoid • Tanh)',
-    labelEn: '∑ Activation Group (ReLU • Sigmoid • Tanh)',
+    kind: 'group',
+    labelVi: 'Nhóm Hàm Kích hoạt (ReLU • Sigmoid • Tanh)',
+    labelEn: 'Activation Group (ReLU • Sigmoid • Tanh)',
+    subVi: 'Vẽ chồng 3 đường cong, thanh trượt độ dốc β & bảng đối chiếu',
+    subEn: 'Multi-curve overlay, slope β slider & comparison matrix',
     bundle: {
       id: 'demo-activations',
       mode: 'topic',
@@ -209,16 +236,15 @@ export const SidePanelApp: React.FC = () => {
     if (resp?.ok && resp.models) {
       setOllamaModels(resp.models);
       if (resp.models.length > 0 && !resp.models.includes(settings.ollamaModel)) {
-        const updated = await saveSettings({ ollamaModel: resp.models[0] });
-        setSettings(updated);
+        updateSettings({ ollamaModel: resp.models[0] });
       }
       setOllamaStatus(
         resp.models.length > 0
-          ? `✓ Found ${resp.models.length} local model(s)`
+          ? `Found ${resp.models.length} local model(s)`
           : 'Connected (0 models pulled — run `ollama pull qwen2.5:7b`)',
       );
     } else {
-      setOllamaStatus(`✕ ${resp?.error ?? 'Ollama unreachable'}`);
+      setOllamaStatus(resp?.error ?? 'Ollama unreachable');
     }
   };
 
@@ -265,16 +291,18 @@ export const SidePanelApp: React.FC = () => {
   const lang = settings.lang;
 
   return (
-    <div className="mk-studio-root">
-      {/* Top Bar with Bilingual VI / EN Toggle, AI Config & Notebook */}
+    <div className="mk-studio-root" data-studio-theme={settings.theme}>
+      <div className="mk-prism-bar" />
+
       <header className="mk-topbar">
         <div className="mk-brand">
-          <span className="mk-brand-dot" />
+          <span className="mk-brand-mark">
+            <Sparkles size={13} />
+          </span>
           <span className="mk-brand-title">{t(lang, 'appTitle')}</span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {/* Bilingual VI / EN Switcher */}
           <div className="mk-lang-switch" title="Switch Vietnamese / English">
             <button
               type="button"
@@ -295,32 +323,35 @@ export const SidePanelApp: React.FC = () => {
           <button
             type="button"
             className="mk-btn"
+            aria-label="🤖 AI"
             style={{
-              padding: '3px 8px',
-              borderColor: showAiDrawer ? '#ae81ff' : undefined,
-              color: settings.aiProvider !== 'none' ? '#ae81ff' : undefined,
+              padding: '4px 8px',
+              borderColor: showAiDrawer ? 'var(--mk-purple)' : undefined,
+              color: settings.aiProvider !== 'none' ? 'var(--mk-purple)' : undefined,
             }}
             onClick={() => {
               setShowAiDrawer((v) => !v);
               setShowNotesDrawer(false);
             }}
           >
-            🤖 AI
+            <Bot size={13} />
+            <span>AI</span>
           </button>
 
           <button
             type="button"
             className="mk-btn"
             style={{
-              padding: '3px 8px',
-              borderColor: showNotesDrawer ? '#e6db74' : undefined,
+              padding: '4px 8px',
+              borderColor: showNotesDrawer ? 'var(--mk-yellow)' : undefined,
             }}
             onClick={() => {
               setShowNotesDrawer((v) => !v);
               setShowAiDrawer(false);
             }}
           >
-            📚 {notes.length}
+            <BookMarked size={13} />
+            <span>{notes.length}</span>
           </button>
         </div>
       </header>
@@ -329,11 +360,11 @@ export const SidePanelApp: React.FC = () => {
         <div
           style={{
             margin: '8px 12px 0',
-            padding: '6px 10px',
-            borderRadius: 7,
-            background: 'rgba(166, 226, 46, 0.16)',
-            border: '1px solid #a6e22e',
-            color: '#a6e22e',
+            padding: '7px 11px',
+            borderRadius: 8,
+            background: 'rgba(166, 226, 46, 0.14)',
+            border: '1px solid var(--mk-green)',
+            color: 'var(--mk-green)',
             fontSize: 12,
             fontWeight: 600,
           }}
@@ -343,7 +374,6 @@ export const SidePanelApp: React.FC = () => {
       )}
 
       <main style={{ padding: 12 }}>
-        {/* Collapsible Gemini Free Tier & Local Ollama Settings Drawer */}
         {showAiDrawer && (
           <div
             className="mk-card"
@@ -351,13 +381,17 @@ export const SidePanelApp: React.FC = () => {
           >
             <div
               style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
                 fontWeight: 700,
-                color: '#ae81ff',
+                color: 'var(--mk-purple)',
                 marginBottom: 8,
                 fontSize: 12.5,
               }}
             >
-              🤖 {t(lang, 'aiSettings')}
+              <Bot size={14} />
+              <span>{t(lang, 'aiSettings')}</span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -367,7 +401,7 @@ export const SidePanelApp: React.FC = () => {
                 onChange={(e) => {
                   const nextProv = e.target.value as AIProvider;
                   void requestProviderOriginPermission(nextProv);
-                  void saveSettings({ aiProvider: nextProv });
+                  updateSettings({ aiProvider: nextProv });
                 }}
               >
                 <option value="none">{t(lang, 'aiNone')}</option>
@@ -383,14 +417,14 @@ export const SidePanelApp: React.FC = () => {
                     placeholder="Google AI Studio Free API Key (AIza...)"
                     value={settings.geminiApiKey}
                     onChange={(e) =>
-                      void saveSettings({ geminiApiKey: e.target.value })
+                      updateSettings({ geminiApiKey: e.target.value })
                     }
                   />
                   <select
                     className="mk-select"
                     value={settings.geminiModel}
                     onChange={(e) =>
-                      void saveSettings({ geminiModel: e.target.value })
+                      updateSettings({ geminiModel: e.target.value })
                     }
                   >
                     <option value="gemini-2.5-flash">
@@ -414,7 +448,7 @@ export const SidePanelApp: React.FC = () => {
                       placeholder="http://localhost:11434"
                       value={settings.ollamaBaseUrl}
                       onChange={(e) =>
-                        void saveSettings({ ollamaBaseUrl: e.target.value })
+                        updateSettings({ ollamaBaseUrl: e.target.value })
                       }
                     />
                     <button
@@ -422,7 +456,8 @@ export const SidePanelApp: React.FC = () => {
                       className="mk-btn"
                       onClick={() => void handleDetectOllama()}
                     >
-                      🔍 {t(lang, 'detectModels')}
+                      <Search size={13} />
+                      <span>{t(lang, 'detectModels')}</span>
                     </button>
                   </div>
 
@@ -431,7 +466,7 @@ export const SidePanelApp: React.FC = () => {
                       className="mk-select"
                       value={settings.ollamaModel}
                       onChange={(e) =>
-                        void saveSettings({ ollamaModel: e.target.value })
+                        updateSettings({ ollamaModel: e.target.value })
                       }
                     >
                       {ollamaModels.map((m) => (
@@ -447,7 +482,7 @@ export const SidePanelApp: React.FC = () => {
                       placeholder="Ollama model (e.g. qwen2.5:7b, llama3.2)"
                       value={settings.ollamaModel}
                       onChange={(e) =>
-                        void saveSettings({ ollamaModel: e.target.value })
+                        updateSettings({ ollamaModel: e.target.value })
                       }
                     />
                   )}
@@ -455,7 +490,7 @@ export const SidePanelApp: React.FC = () => {
                   {ollamaStatus && (
                     <div
                       className="mk-mono"
-                      style={{ fontSize: 11, color: '#66d9ef' }}
+                      style={{ fontSize: 11, color: 'var(--mk-cyan)' }}
                     >
                       {ollamaStatus}
                     </div>
@@ -466,14 +501,25 @@ export const SidePanelApp: React.FC = () => {
           </div>
         )}
 
-        {/* Collapsible Saved Study Notebook Drawer */}
         {showNotesDrawer && (
           <div className="mk-card" style={{ borderColor: 'rgba(230,219,116,0.4)' }}>
-            <div style={{ fontWeight: 700, color: '#e6db74', marginBottom: 8 }}>
-              📚 {t(lang, 'savedNotes')} ({notes.length})
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                fontWeight: 700,
+                color: 'var(--mk-yellow)',
+                marginBottom: 8,
+              }}
+            >
+              <BookMarked size={14} />
+              <span>
+                {t(lang, 'savedNotes')} ({notes.length})
+              </span>
             </div>
             {notes.length === 0 ? (
-              <div style={{ color: '#b8b4a0', fontSize: 12 }}>
+              <div style={{ color: 'var(--mk-fg-muted)', fontSize: 12 }}>
                 {lang === 'vi'
                   ? 'Chưa có ghi chú minh hoạ nào được lưu.'
                   : 'No saved visual notes yet.'}
@@ -487,9 +533,10 @@ export const SidePanelApp: React.FC = () => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      padding: '6px 8px',
-                      background: '#1b1c18',
-                      borderRadius: 6,
+                      padding: '7px 9px',
+                      background: 'var(--mk-bg-input)',
+                      borderRadius: 8,
+                      border: '1px solid var(--mk-border)',
                     }}
                   >
                     <button
@@ -497,7 +544,7 @@ export const SidePanelApp: React.FC = () => {
                       style={{
                         background: 'none',
                         border: 'none',
-                        color: '#f8f8f2',
+                        color: 'var(--mk-fg)',
                         textAlign: 'left',
                         cursor: 'pointer',
                         flex: 1,
@@ -513,19 +560,19 @@ export const SidePanelApp: React.FC = () => {
                       <strong>
                         {lang === 'vi' ? n.spec.titleVi : n.spec.titleEn}
                       </strong>
-                      <div style={{ fontSize: 10.5, color: '#75715e' }}>
+                      <div style={{ fontSize: 10.5, color: 'var(--mk-comment)' }}>
                         {n.pageTitle}
                       </div>
                     </button>
                     <button
                       type="button"
                       className="mk-btn"
-                      style={{ padding: '2px 6px', color: '#f92672' }}
+                      style={{ padding: '4px 6px', color: 'var(--mk-pink)' }}
                       onClick={() =>
                         void deleteSavedNote(n.id).then(setNotes)
                       }
                     >
-                      ✕
+                      <Trash2 size={12} />
                     </button>
                   </div>
                 ))}
@@ -534,7 +581,6 @@ export const SidePanelApp: React.FC = () => {
           </div>
         )}
 
-        {/* Active Visual Workspace or Onboarding + Quick Demos */}
         {selection && spec ? (
           <VisualWorkspaceCard
             selection={selection}
@@ -551,21 +597,26 @@ export const SidePanelApp: React.FC = () => {
           <div className="mk-card">
             <div
               style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
                 fontWeight: 700,
                 fontSize: 14,
-                color: '#a6e22e',
-                marginBottom: 6,
+                color: 'var(--mk-green)',
+                marginBottom: 8,
               }}
             >
-              ✨ {t(lang, 'emptyStateTitle')}
+              <Sparkles size={15} />
+              <span>{t(lang, 'emptyStateTitle')}</span>
             </div>
             <pre
               style={{
                 whiteSpace: 'pre-wrap',
                 fontFamily: 'inherit',
-                color: '#b8b4a0',
+                color: 'var(--mk-fg-muted)',
                 fontSize: 12.2,
-                margin: '0 0 12px',
+                lineHeight: 1.65,
+                margin: '0 0 14px',
               }}
             >
               {t(lang, 'emptyStateHint')}
@@ -573,26 +624,56 @@ export const SidePanelApp: React.FC = () => {
 
             <div
               style={{
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: 700,
-                color: '#66d9ef',
-                marginBottom: 6,
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                color: 'var(--mk-cyan)',
+                marginBottom: 8,
               }}
             >
               {lang === 'vi'
-                ? 'Hoặc trải nghiệm ngay 3 mẫu bài học D2L:'
-                : 'Or try 3 interactive D2L lesson demos right now:'}
+                ? 'Trải nghiệm nhanh 3 bài học D2L mẫu'
+                : 'Try 3 interactive D2L lesson presets'}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               {DEMO_BUNDLES.map((d) => (
                 <button
                   key={d.bundle.id}
                   type="button"
-                  className="mk-btn"
-                  style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+                  className="mk-demo-btn"
                   onClick={() => loadSelection(d.bundle)}
                 >
-                  {lang === 'vi' ? d.labelVi : d.labelEn}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+                    <span
+                      style={{
+                        color:
+                          d.kind === 'tensor'
+                            ? 'var(--mk-cyan)'
+                            : d.kind === 'plot'
+                              ? 'var(--mk-green)'
+                              : 'var(--mk-orange)',
+                        marginTop: 2,
+                      }}
+                    >
+                      {d.kind === 'tensor' ? (
+                        <Grid2x2 size={15} />
+                      ) : d.kind === 'plot' ? (
+                        <TrendingUp size={15} />
+                      ) : (
+                        <Sigma size={15} />
+                      )}
+                    </span>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                        {lang === 'vi' ? d.labelVi : d.labelEn}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--mk-fg-muted)' }}>
+                        {lang === 'vi' ? d.subVi : d.subEn}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight size={14} style={{ color: 'var(--mk-comment)', flexShrink: 0 }} />
                 </button>
               ))}
             </div>

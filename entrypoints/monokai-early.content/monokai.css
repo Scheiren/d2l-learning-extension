@@ -327,14 +327,47 @@ html[data-d2l-theme^="monokai"] figcaption {
   color: var(--d2l-mk-fg-muted) !important;
 }
 
-/* Smart Dark Filter for Matplotlib White-Background SVGs */
-html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src*=".svg"]:not([data-d2l-svg-raw="true"]),
-html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src^="data:image/svg+xml"]:not([data-d2l-svg-raw="true"]) {
-  filter: invert(0.885) hue-rotate(180deg) contrast(1.05);
-  border-radius: 8px;
+html[data-d2l-theme^="monokai"] {
+  scrollbar-color: #49483e var(--d2l-mk-bg-deep);
+  scrollbar-width: thin;
 }
 
-.quarto-figure figure {
+html[data-d2l-theme^="monokai"] ::selection {
+  background-color: rgba(166, 226, 46, 0.28) !important;
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] main#quarto-document-content p,
+html[data-d2l-theme^="monokai"] main#quarto-document-content li {
+  line-height: 1.72;
+}
+
+html[data-d2l-theme^="monokai"] .quarto-secondary-nav,
+html[data-d2l-theme^="monokai"] .quarto-secondary-nav .quarto-btn-toggle,
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar .toc-active,
+html[data-d2l-theme^="monokai"] nav#TOC,
+html[data-d2l-theme^="monokai"] .sidebar-title,
+html[data-d2l-theme^="monokai"] .quarto-title-meta,
+html[data-d2l-theme^="monokai"] .aa-DetachedSearchButton,
+html[data-d2l-theme^="monokai"] button.dropdown-toggle,
+html[data-d2l-theme^="monokai"] .d2l-toc-dropdown,
+html[data-d2l-theme^="monokai"] select {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  color: var(--d2l-mk-fg) !important;
+  border-color: var(--d2l-mk-border) !important;
+}
+
+/* Smart Dark Filter for Matplotlib White-Background SVGs & Code Output PNG Plots */
+html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src*=".svg"]:not([data-d2l-svg-raw="true"]),
+html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src^="data:image/svg+xml"]:not([data-d2l-svg-raw="true"]),
+html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .cell-output-display img:not([data-d2l-svg-raw="true"]) {
+  filter: invert(0.885) hue-rotate(180deg) contrast(1.05);
+  border-radius: 10px;
+  border: 1px solid rgba(248, 248, 242, 0.08);
+}
+
+.quarto-figure figure,
+.cell-output-display p {
   position: relative;
 }
 
@@ -342,18 +375,27 @@ html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(30, 31, 28, 0.82);
+  background: rgba(30, 31, 28, 0.86);
+  backdrop-filter: blur(8px);
   color: #f8f8f2;
   border: 1px solid rgba(248, 248, 242, 0.18);
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 11px;
-  padding: 2px 7px;
+  font-weight: 600;
+  padding: 3px 8px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+  z-index: 5;
 }
 
-.quarto-figure figure:hover .d2l-mk-svg-toggle {
+.d2l-mk-svg-toggle:hover {
+  border-color: #a6e22e;
+  color: #a6e22e;
+}
+
+.quarto-figure figure:hover .d2l-mk-svg-toggle,
+.cell-output-display p:hover .d2l-mk-svg-toggle {
   opacity: 1;
 }
 

@@ -182,10 +182,15 @@ export default defineContentScript({
               });
             formulaEl.dataset.d2lHovered = 'true';
             const rect = formulaEl.getBoundingClientRect();
+            const isDisplayEq = formulaEl.dataset.d2lDisplay === 'true';
             setHoveredEl(formulaEl);
             setPillPos({
-              top: Math.max(8, rect.top - 34),
-              left: Math.min(window.innerWidth - 210, Math.max(8, rect.left)),
+              top: isDisplayEq
+                ? Math.max(8, rect.top + 6)
+                : Math.max(8, rect.top - 36),
+              left: isDisplayEq
+                ? Math.min(window.innerWidth - 196, Math.max(8, rect.right - 186))
+                : Math.min(window.innerWidth - 196, Math.max(8, rect.left)),
             });
           }
         };

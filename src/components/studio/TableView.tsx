@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Check, Copy, Plus } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { VisualSpec } from '../../types/visual-spec';
 import {
@@ -80,10 +81,11 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
         <button
           type="button"
           className="mk-btn"
-          style={{ padding: '3px 8px', fontSize: 11 }}
+          style={{ padding: '4px 9px', fontSize: 11 }}
           onClick={() => void copyMd()}
         >
-          {copied ? '✓ Copied!' : `📋 ${t(lang, 'exportMarkdown')}`}
+          {copied ? <Check size={12} /> : <Copy size={12} />}
+          <span>{copied ? 'Copied!' : t(lang, 'exportMarkdown')}</span>
         </button>
       </div>
 
@@ -103,7 +105,8 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
               style={{ flex: 1 }}
             />
             <button type="button" className="mk-btn mk-btn-primary" onClick={addCustomProbe}>
-              + {evaluated.xVar}
+              <Plus size={13} />
+              <span>{evaluated.xVar}</span>
             </button>
           </div>
 
@@ -147,20 +150,42 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
                         )}
                       </td>
                     ))}
-                    <td
-                      className="mk-mono"
-                      style={{
-                        color:
-                          Math.abs(row.derivative) < 1e-3
-                            ? '#e6db74'
+                    <td className="mk-mono">
+                      {Number.isFinite(row.derivative) ? (
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '1px 7px',
+                            borderRadius: 999,
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            background:
+                              Math.abs(row.derivative) < 1e-2
+                                ? 'rgba(230, 219, 116, 0.14)'
+                                : row.derivative > 0
+                                  ? 'rgba(166, 226, 46, 0.13)'
+                                  : 'rgba(249, 38, 114, 0.13)',
+                            color:
+                              Math.abs(row.derivative) < 1e-2
+                                ? 'var(--mk-yellow)'
+                                : row.derivative > 0
+                                  ? 'var(--mk-green)'
+                                  : 'var(--mk-pink)',
+                          }}
+                        >
+                          {Math.abs(row.derivative) < 1e-2
+                            ? '●'
                             : row.derivative > 0
-                              ? '#a6e22e'
-                              : '#f92672',
-                      }}
-                    >
-                      {Number.isFinite(row.derivative)
-                        ? `${row.derivative >= 0 ? '+' : ''}${Number(row.derivative.toFixed(4))}`
-                        : '—'}
+                              ? '↗'
+                              : '↘'}{' '}
+                          {row.derivative >= 0 ? '+' : ''}
+                          {Number(row.derivative.toFixed(4))}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                   </tr>
                 ))}

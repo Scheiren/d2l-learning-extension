@@ -53,26 +53,28 @@ export function lockFrameworkTabs(doc: Document, framework: FrameworkTab): numbe
 
 export function attachFigureLightToggles(doc: Document): number {
   let attached = 0;
-  const figures = doc.querySelectorAll<HTMLElement>('.quarto-figure figure');
-  figures.forEach((fig) => {
-    if (fig.querySelector('.d2l-mk-svg-toggle')) return;
-    const img = fig.querySelector<HTMLImageElement>(
-      'img[src*=".svg"], img[src^="data:image/svg+xml"]',
+  const targets = doc.querySelectorAll<HTMLElement>(
+    '.quarto-figure figure, .cell-output-display p',
+  );
+  targets.forEach((container) => {
+    if (container.querySelector('.d2l-mk-svg-toggle')) return;
+    const img = container.querySelector<HTMLImageElement>(
+      'img[src*=".svg"], img[src^="data:image/svg+xml"], .cell-output-display img',
     );
     if (!img) return;
 
     const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'd2l-mk-svg-toggle';
-    btn.textContent = '☀/☾ SVG';
-    btn.title = 'Toggle original white background / Monokai dark filter';
+    btn.textContent = '☀/☾ Plot';
+    btn.title = 'Toggle original light figure / Monokai dark filter';
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const nextRaw = img.dataset.d2lSvgRaw !== 'true';
       img.dataset.d2lSvgRaw = String(nextRaw);
     });
-    fig.appendChild(btn);
+    container.appendChild(btn);
     attached += 1;
   });
   return attached;

@@ -64,23 +64,33 @@ async function findOurServiceWorker(ctx, timeoutMs = 15000) {
     }
   };
 
-  for (const w of ctx.serviceWorkers()) {
-    if (await isOurs(w)) return w;
-  }
-
   return await new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error('Timeout waiting for D2L Monokai MV3 Service Worker')),
-      timeoutMs,
-    );
-    const onWorker = async (w) => {
-      if (await isOurs(w)) {
-        clearTimeout(timer);
-        ctx.off('serviceworker', onWorker);
-        resolve(w);
-      }
+    let done = false;
+    const finish = (w) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      ctx.off('serviceworker', onWorker);
+      resolve(w);
     };
+    const onWorker = async (w) => {
+      if (await isOurs(w)) finish(w);
+    };
+    const timer = setTimeout(() => {
+      clearInterval(poll);
+      ctx.off('serviceworker', onWorker);
+      reject(new Error('Timeout waiting for D2L Monokai MV3 Service Worker'));
+    }, timeoutMs);
     ctx.on('serviceworker', onWorker);
+    const poll = setInterval(async () => {
+      for (const w of ctx.serviceWorkers()) {
+        if (await isOurs(w)) finish(w);
+      }
+    }, 300);
+    for (const w of ctx.serviceWorkers()) {
+      void onWorker(w);
+    }
   });
 }
 

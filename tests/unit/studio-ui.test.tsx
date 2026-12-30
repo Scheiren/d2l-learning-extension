@@ -29,23 +29,23 @@ describe('SidePanel Visual Learning Studio UI Integration', () => {
     fireEvent.click(calcBtn);
 
     expect(
-      await screen.findByRole('button', { name: /📈 Đồ thị/i }),
+      await screen.findByRole('button', { name: /^Đồ thị$/i }),
     ).toBeDefined();
-    expect(screen.getByRole('button', { name: /▤ Bảng biểu/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /⬡ Hình vẽ/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^Bảng biểu$/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /^Hình vẽ$/i })).toBeDefined();
 
     // Switch to Tables tab
-    fireEvent.click(screen.getByRole('button', { name: /▤ Bảng biểu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Bảng biểu$/i }));
     expect(await screen.findByText(/Bảng giá trị sống/i)).toBeDefined();
     expect(screen.getByText(/Từ điển ký hiệu/i)).toBeDefined();
 
     // Switch to Diagrams tab -> renders Computation Graph & Tensor Grid subtabs
-    fireEvent.click(screen.getByRole('button', { name: /⬡ Hình vẽ/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Hình vẽ$/i }));
     expect(
-      await screen.findByRole('button', { name: /∂ Đồ thị tính toán/i }),
+      await screen.findByRole('button', { name: /Đồ thị tính toán/i }),
     ).toBeDefined();
     fireEvent.click(
-      screen.getByRole('button', { name: /▦ Lưới Tensor & Broadcast/i }),
+      screen.getByRole('button', { name: /Lưới Tensor & Broadcast/i }),
     );
     expect(await screen.findByText(/Broadcast \(A ⊕ B\)/i)).toBeDefined();
   });
