@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>1.1 Data Manipulation — Dive into Deep Learning</title>
+</head>
+<body class="nav-sidebar floating nav-fixed quarto-light">
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg" data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+        <a class="navbar-brand" href="../index.html"><span class="navbar-title">Dive into Deep Learning</span></a>
+      </div>
+    </nav>
+  </header>
+  <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+    <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal sidebar-navigation floating overflow-auto">
+      <ul class="list-unstyled sidebar-section depth1 show">
+        <li class="sidebar-item"><a href="ndarray.html" class="sidebar-item-text sidebar-link active">1.1 Data Manipulation</a></li>
+        <li class="sidebar-item"><a href="calculus.html" class="sidebar-item-text sidebar-link">1.4 Calculus</a></li>
+      </ul>
+    </nav>
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+      <nav id="TOC" role="doc-toc" class="toc-active">
+        <h2 id="toc-title">Table of contents</h2>
+        <ul>
+          <li><a href="#reshaping" class="nav-link">1.1.2.1 Reshaping</a></li>
+          <li><a href="#sec-broadcasting" class="nav-link">1.1.3.2 Broadcasting</a></li>
+        </ul>
+      </nav>
+    </div>
+    <main class="content" id="quarto-document-content">
+      <header id="title-block-header" class="quarto-title-block default">
+        <h1 class="title"><span class="chapter-number">1.1</span> <span class="chapter-title">Data Manipulation</span></h1>
+      </header>
+
+      <section id="reshaping" class="level3" data-number="1.1.2.1">
+        <h3 data-number="1.1.2.1" class="anchored" data-anchor-id="reshaping"><span class="header-section-number">1.1.2.1</span> Reshaping</h3>
+        <p>To change the shape of a tensor without altering either the number of elements or their values, we can invoke the <code>reshape</code> function. Transform our vector <span class="math inline">\(\mathbf{x}\)</span> of length 12 into a matrix of shape <span class="math inline">\((3, 4)\)</span>.</p>
+        <div class="panel-tabset" data-group="framework">
+          <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-selected="true" href="">PyTorch</a></li>
+            <li class="nav-item"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-selected="false" href="">JAX</a></li>
+          </ul>
+          <div class="tab-content" data-group="framework">
+            <div id="tabset-1-1" class="tab-pane active" role="tabpanel">
+              <div class="cell">
+                <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="va">x</span> <span class="op">=</span> torch.<span class="fu">arange</span>(<span class="dv">12</span>)
+<span class="va">X</span> <span class="op">=</span> <span class="va">x</span>.<span class="fu">reshape</span>(<span class="dv">3</span>, <span class="dv">4</span>)</code></pre></div>
+              </div>
+            </div>
+            <div id="tabset-1-2" class="tab-pane" role="tabpanel">
+              <div class="cell">
+                <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="va">x</span> <span class="op">=</span> jnp.<span class="fu">arange</span>(<span class="dv">12</span>)
+<span class="va">X</span> <span class="op">=</span> <span class="va">x</span>.<span class="fu">reshape</span>(<span class="dv">3</span>, <span class="dv">4</span>)</code></pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sec-broadcasting" class="level3" data-number="1.1.3.2">
+        <h3 data-number="1.1.3.2" class="anchored" data-anchor-id="sec-broadcasting"><span class="header-section-number">1.1.3.2</span> Broadcasting</h3>
+        <p>Under certain conditions, even when shapes differ, we can still perform elementwise binary operations by invoking the <em>broadcasting mechanism</em>. Matrix <span class="math inline">\(\mathbf{a} \in \mathbb{R}^{3 \times 1}\)</span> and <span class="math inline">\(\mathbf{b} \in \mathbb{R}^{1 \times 2}\)</span> broadcast to <span class="math inline">\((3, 2)\)</span>:</p>
+        <p><span id="eq-broadcast-sum"><span class="math display">\[C_{i,j} = a_{i,0} + b_{0,j} \tag{1.1.1}\]</span></span></p>
+        <div class="cell">
+          <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="va">a</span> <span class="op">=</span> torch.<span class="fu">arange</span>(<span class="dv">3</span>).<span class="fu">reshape</span>((<span class="dv">3</span>, <span class="dv">1</span>))
+<span class="va">b</span> <span class="op">=</span> torch.<span class="fu">arange</span>(<span class="dv">2</span>).<span class="fu">reshape</span>((<span class="dv">1</span>, <span class="dv">2</span>))
+<span class="va">a</span> <span class="op">+</span> <span class="va">b</span></code></pre></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

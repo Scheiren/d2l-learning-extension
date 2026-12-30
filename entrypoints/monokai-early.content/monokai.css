@@ -1,0 +1,374 @@
+/* D2L Monokai Zero-FOUC Theme Engine — Targets Quarto + Bootstrap 5 + MathJax 3 + Pandoc 29-token CSS */
+
+html[data-d2l-theme="monokai-classic"] {
+  --d2l-mk-bg-deep: #1e1f1c;
+  --d2l-mk-bg-canvas: #272822;
+  --d2l-mk-bg-elevated: #2f3029;
+  --d2l-mk-bg-hover: #3e3d32;
+  --d2l-mk-bg-code: #1f201b;
+  --d2l-mk-border: rgba(248, 248, 242, 0.11);
+  --d2l-mk-fg: #f8f8f2;
+  --d2l-mk-fg-muted: #bdb9a6;
+  --d2l-mk-comment: #75715e;
+  --d2l-mk-pink: #f92672;
+  --d2l-mk-green: #a6e22e;
+  --d2l-mk-cyan: #66d9ef;
+  --d2l-mk-yellow: #e6db74;
+  --d2l-mk-orange: #fd971f;
+  --d2l-mk-purple: #ae81ff;
+  color-scheme: dark;
+}
+
+html[data-d2l-theme="monokai-pro"] {
+  --d2l-mk-bg-deep: #19181a;
+  --d2l-mk-bg-canvas: #221f22;
+  --d2l-mk-bg-elevated: #2d2a2e;
+  --d2l-mk-bg-hover: #403e41;
+  --d2l-mk-bg-code: #1b191c;
+  --d2l-mk-border: rgba(252, 252, 250, 0.11);
+  --d2l-mk-fg: #fcfcfa;
+  --d2l-mk-fg-muted: #c1c0c0;
+  --d2l-mk-comment: #727072;
+  --d2l-mk-pink: #ff6188;
+  --d2l-mk-green: #a9dc76;
+  --d2l-mk-cyan: #78dce8;
+  --d2l-mk-yellow: #ffd866;
+  --d2l-mk-orange: #fc9867;
+  --d2l-mk-purple: #ab9df2;
+  color-scheme: dark;
+}
+
+html[data-d2l-theme^="monokai"],
+html[data-d2l-theme^="monokai"] body,
+html[data-d2l-theme^="monokai"] body.quarto-light,
+html[data-d2l-theme^="monokai"] #quarto-content,
+html[data-d2l-theme^="monokai"] .page-columns,
+html[data-d2l-theme^="monokai"] main#quarto-document-content,
+html[data-d2l-theme^="monokai"] .quarto-title-block,
+html[data-d2l-theme^="monokai"] .tab-content,
+html[data-d2l-theme^="monokai"] .panel-tabset {
+  background-color: var(--d2l-mk-bg-canvas) !important;
+  color: var(--d2l-mk-fg) !important;
+  --bs-body-bg: var(--d2l-mk-bg-canvas);
+  --bs-body-color: var(--d2l-mk-fg);
+  --bs-border-color: var(--d2l-mk-border);
+  --bs-link-color: var(--d2l-mk-cyan);
+  --bs-link-hover-color: var(--d2l-mk-green);
+}
+
+/* Header & Navigation */
+html[data-d2l-theme^="monokai"] #quarto-header,
+html[data-d2l-theme^="monokai"] #quarto-header .navbar {
+  background-color: var(--d2l-mk-bg-deep) !important;
+  border-bottom: 1px solid var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] .dropdown-menu {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  border: 1px solid var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] .dropdown-item {
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] .dropdown-item:hover {
+  background-color: var(--d2l-mk-bg-hover) !important;
+  color: var(--d2l-mk-green) !important;
+}
+
+/* Left Chapter Sidebar, Logo Header & Right Margin TOC */
+html[data-d2l-theme^="monokai"] #quarto-sidebar,
+html[data-d2l-theme^="monokai"] .sidebar.sidebar-navigation,
+html[data-d2l-theme^="monokai"] .sidebar-header,
+html[data-d2l-theme^="monokai"] .sidebar-logo-link {
+  background-color: var(--d2l-mk-bg-deep) !important;
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-sidebar,
+html[data-d2l-theme^="monokai"] .sidebar.sidebar-navigation {
+  border-right: 1px solid var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] .sidebar-logo {
+  filter: invert(0.88) hue-rotate(180deg) contrast(1.08);
+  border-radius: 6px;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar {
+  background-color: var(--d2l-mk-bg-canvas) !important;
+  color: var(--d2l-mk-fg-muted) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar h2,
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar .toc-actions,
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar p,
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar div {
+  color: var(--d2l-mk-fg-muted) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar a:not(.nav-link),
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar button {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  color: var(--d2l-mk-cyan) !important;
+  border-color: var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar a:not(.nav-link):hover,
+html[data-d2l-theme^="monokai"] #quarto-margin-sidebar button:hover {
+  background-color: var(--d2l-mk-bg-hover) !important;
+  color: var(--d2l-mk-green) !important;
+  border-color: var(--d2l-mk-green) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-sidebar .sidebar-link,
+html[data-d2l-theme^="monokai"] #TOC a.nav-link {
+  color: var(--d2l-mk-fg-muted) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-sidebar .sidebar-link:hover,
+html[data-d2l-theme^="monokai"] #TOC a.nav-link:hover {
+  color: var(--d2l-mk-cyan) !important;
+  background-color: rgba(102, 217, 239, 0.08) !important;
+}
+
+html[data-d2l-theme^="monokai"] #quarto-sidebar .sidebar-link.active,
+html[data-d2l-theme^="monokai"] #TOC a.nav-link.active {
+  color: var(--d2l-mk-green) !important;
+  font-weight: 600 !important;
+  border-left-color: var(--d2l-mk-green) !important;
+}
+
+/* Headings, Links, Breadcrumbs & Prose */
+html[data-d2l-theme^="monokai"] h1,
+html[data-d2l-theme^="monokai"] h2,
+html[data-d2l-theme^="monokai"] h3,
+html[data-d2l-theme^="monokai"] h4 {
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] h2 {
+  border-bottom-color: var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] .header-section-number,
+html[data-d2l-theme^="monokai"] .chapter-number {
+  color: var(--d2l-mk-orange) !important;
+}
+
+html[data-d2l-theme^="monokai"] main a,
+html[data-d2l-theme^="monokai"] .breadcrumb-item a {
+  color: var(--d2l-mk-cyan) !important;
+}
+
+html[data-d2l-theme^="monokai"] main a:hover {
+  color: var(--d2l-mk-green) !important;
+}
+
+/* MathJax 3 CHTML Equations */
+html[data-d2l-theme^="monokai"] mjx-container,
+html[data-d2l-theme^="monokai"] span.math {
+  color: var(--d2l-mk-fg) !important;
+}
+
+/* Interactive Formula Selection Highlights */
+[data-d2l-tex] {
+  border-radius: 6px;
+  transition: background-color 0.14s ease, outline-color 0.14s ease;
+}
+
+[data-d2l-tex][data-d2l-hovered="true"] {
+  background-color: rgba(102, 217, 239, 0.12) !important;
+  outline: 1.5px dashed #66d9ef !important;
+  outline-offset: 3px;
+  cursor: pointer;
+}
+
+[data-d2l-tex][data-d2l-grouped="true"] {
+  background-color: rgba(166, 226, 46, 0.15) !important;
+  outline: 2px solid #a6e22e !important;
+  outline-offset: 3px;
+}
+
+/* Inline Code & Quarto Code Cells */
+html[data-d2l-theme^="monokai"] :not(pre) > code {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  color: var(--d2l-mk-orange) !important;
+  border: 1px solid var(--d2l-mk-border) !important;
+  border-radius: 4px;
+  padding: 0.12em 0.36em;
+}
+
+html[data-d2l-theme^="monokai"] div.sourceCode,
+html[data-d2l-theme^="monokai"] pre.sourceCode,
+html[data-d2l-theme^="monokai"] pre.sourceCode code,
+html[data-d2l-theme^="monokai"] pre.sourceCode code > span,
+html[data-d2l-theme^="monokai"] .cell-output pre {
+  background-color: var(--d2l-mk-bg-code) !important;
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] div.sourceCode,
+html[data-d2l-theme^="monokai"] .cell-output pre {
+  border: 1px solid var(--d2l-mk-border) !important;
+  border-radius: 8px !important;
+}
+
+html[data-d2l-theme^="monokai"] .cell-output pre {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  border-left: 3px solid var(--d2l-mk-purple) !important;
+}
+
+html[data-d2l-theme^="monokai"] .code-copy-button {
+  color: var(--d2l-mk-fg-muted) !important;
+}
+
+/* Authentic 29 Pandoc / Quarto Syntax Highlighting Classes -> Monokai */
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.kw,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.cf,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.im,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.op {
+  color: var(--d2l-mk-pink) !important;
+  font-weight: 500;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.fu,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.at,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.ex {
+  color: var(--d2l-mk-green) !important;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.dt,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.bu {
+  color: var(--d2l-mk-cyan) !important;
+  font-style: italic;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.st,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.ch,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.vs,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.ss,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.sc {
+  color: var(--d2l-mk-yellow) !important;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.dv,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.bn,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.fl,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.cn {
+  color: var(--d2l-mk-purple) !important;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.va,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.ot,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.pp {
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.co,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.cv,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.do,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.an,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.in {
+  color: var(--d2l-mk-comment) !important;
+  font-style: italic;
+}
+
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.al,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.er,
+html[data-d2l-theme^="monokai"] pre.sourceCode code span.wa {
+  color: var(--d2l-mk-orange) !important;
+  font-weight: 700;
+}
+
+/* Framework Panel Tabsets (PyTorch / TensorFlow / JAX / MXNet) */
+html[data-d2l-theme^="monokai"] .panel-tabset .nav-tabs {
+  border-bottom: 1px solid var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] .panel-tabset .nav-tabs .nav-link {
+  color: var(--d2l-mk-fg-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+
+html[data-d2l-theme^="monokai"] .panel-tabset .nav-tabs .nav-link.active {
+  color: var(--d2l-mk-green) !important;
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  border-color: var(--d2l-mk-border) var(--d2l-mk-border) transparent !important;
+  font-weight: 600;
+}
+
+/* Tables, Callouts & Figures */
+html[data-d2l-theme^="monokai"] table,
+html[data-d2l-theme^="monokai"] .table {
+  color: var(--d2l-mk-fg) !important;
+  border-color: var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] table thead th {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  color: var(--d2l-mk-cyan) !important;
+  border-bottom: 2px solid var(--d2l-mk-border) !important;
+}
+
+html[data-d2l-theme^="monokai"] table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.025) !important;
+}
+
+html[data-d2l-theme^="monokai"] .callout {
+  background-color: var(--d2l-mk-bg-elevated) !important;
+  border-color: var(--d2l-mk-border) !important;
+  color: var(--d2l-mk-fg) !important;
+}
+
+html[data-d2l-theme^="monokai"] figcaption {
+  color: var(--d2l-mk-fg-muted) !important;
+}
+
+/* Smart Dark Filter for Matplotlib White-Background SVGs */
+html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src*=".svg"]:not([data-d2l-svg-raw="true"]),
+html[data-d2l-theme^="monokai"][data-d2l-svg-dark="true"] .quarto-figure img[src^="data:image/svg+xml"]:not([data-d2l-svg-raw="true"]) {
+  filter: invert(0.885) hue-rotate(180deg) contrast(1.05);
+  border-radius: 8px;
+}
+
+.quarto-figure figure {
+  position: relative;
+}
+
+.d2l-mk-svg-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(30, 31, 28, 0.82);
+  color: #f8f8f2;
+  border: 1px solid rgba(248, 248, 242, 0.18);
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 2px 7px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.quarto-figure figure:hover .d2l-mk-svg-toggle {
+  opacity: 1;
+}
+
+/* Focus Reading Mode (Alt+Z) */
+html[data-d2l-focus="true"] #quarto-sidebar,
+html[data-d2l-focus="true"] #quarto-margin-sidebar {
+  display: none !important;
+}
+
+html[data-d2l-focus="true"] #quarto-content {
+  display: block !important;
+}
+
+html[data-d2l-focus="true"] main#quarto-document-content {
+  max-width: 860px !important;
+  margin: 0 auto !important;
+  padding: 24px 20px !important;
+}

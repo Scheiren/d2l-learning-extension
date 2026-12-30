@@ -1,0 +1,68 @@
+name: CI — Build, Test & MV3 Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npm run compile
+
+      - name: Run Vitest unit & React UI tests
+        run: npm run test:unit
+
+      - name: Build & package Chrome Manifest V3 extension
+        run: |
+          npm run build
+          npm run zip
+
+      - name: Audit MV3 output for Chrome-forbidden UTF-8 noncharacters
+        run: |
+          node -e "
+            const fs = require('fs');
+            const path = require('path');
+            function walk(d) {
+              let out = [];
+              for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+                const p = path.join(d, e.name);
+                if (e.isDirectory()) out = out.concat(walk(p));
+                else if (/\.(js|css|json|html)$/.test(e.name)) out.push(p);
+              }
+              return out;
+            }
+            for (const f of walk('.output/chrome-mv3')) {
+              const s = fs.readFileSync(f, 'utf8');
+              for (let i = 0; i < s.length; i++) {
+                const cp = s.codePointAt(i);
+                if ((cp >= 0xfdd0 && cp <= 0xfdef) || (cp & 0xfffe) === 0xfffe || cp === 0) {
+                  console.error('Forbidden Chrome UTF-8 codepoint in', f, 'U+' + cp.toString(16));
+                  process.exit(1);
+                }
+                if (cp > 0xffff) i++;
+              }
+            }
+            console.log('UTF-8 Chrome safety audit passed!');
+          "
+
+      - name: Upload built MV3 Chrome zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: d2l-monokai-visual-studio-chrome-mv3
+          path: .output/*.zip

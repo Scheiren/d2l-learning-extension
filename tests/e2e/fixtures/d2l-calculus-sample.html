@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>1.4 Calculus — Dive into Deep Learning</title>
+</head>
+<body class="nav-sidebar floating nav-fixed quarto-light">
+  <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+    <main class="content" id="quarto-document-content">
+      <header id="title-block-header" class="quarto-title-block default">
+        <h1 class="title"><span class="chapter-number">1.4</span> <span class="chapter-title">Calculus</span></h1>
+      </header>
+
+      <div id="fig-circle-area" class="quarto-float quarto-figure quarto-figure-center anchored">
+        <figure class="quarto-float quarto-float-fig figure">
+          <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='80'><rect width='200' height='80' fill='%23ffffff'/><path d='M10 60 Q100 10 190 60' stroke='%231f77b4' stroke-width='3' fill='none'/></svg>" class="img-fluid figure-img" alt="Circle approximation" />
+          <figcaption class="quarto-float-caption-bottom">Figure 1.4.1: Regular polygons inscribed in a circle.</figcaption>
+        </figure>
+      </div>
+
+      <section id="derivatives" class="level2" data-number="1.4.1">
+        <h2 data-number="1.4.1" class="anchored" data-anchor-id="derivatives"><span class="header-section-number">1.4.1</span> Derivatives</h2>
+        <p>Suppose a single-parameter model predicts the constant value <span class="math inline">\(w\)</span> for every example on labels <span class="math inline">\(1, 1, 0\)</span>. Summing squared errors gives:</p>
+        <p><span id="eq-calculus-auto-1"><span class="math display">\[L(w) = (w-1)^2 + (w-1)^2 + (w-0)^2 = 3w^2 - 4w + 2. \tag{1.4.1}\]</span></span></p>
+        <p>Taking the derivative gives <span id="eq-calculus-deriv"><span class="math display">\[L'(w) = 6w - 4 \tag{1.4.2}\]</span></span> and the first-order linear approximation around <span class="math inline">\(w_0 = 1\)</span> with step <span class="math inline">\(\eta = 0.1\)</span> is:</p>
+        <p><span id="eq-calculus-linear-1d"><span class="math display">\[T(w) = 2w - 1. \tag{1.4.3}\]</span></span></p>
+        <div class="cell">
+          <div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="kw">def</span> <span class="fu">loss</span>(<span class="va">w</span>):
+    <span class="cf">return</span> <span class="dv">3</span> <span class="op">*</span> <span class="va">w</span> <span class="op">**</span> <span class="dv">2</span> <span class="op">-</span> <span class="dv">4</span> <span class="op">*</span> <span class="va">w</span> <span class="op">+</span> <span class="dv">2</span></code></pre></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

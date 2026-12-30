@@ -1,0 +1,255 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const extPath = path.resolve('.output/chrome-mv3');
+const shotDir = path.resolve('docs/screenshots');
+fs.mkdirSync(shotDir, { recursive: true });
+const userDataDir = path.resolve('.wxt/tmp-live-d2l-profile');
+fs.rmSync(userDataDir, { recursive: true, force: true });
+
+const context = await chromium.launchPersistentContext(userDataDir, {
+  headless: false,
+  viewport: { width: 1360, height: 860 },
+  ignoreDefaultArgs: [
+    '--disable-extensions',
+    '--disable-component-extensions-with-background-pages',
+  ],
+  args: [
+    `--disable-extensions-except=${extPath}`,
+    `--load-extension=${extPath}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+  ],
+});
+
+const pageErrors = [];
+const cspErrors = [];
+
+async function findOurServiceWorker(ctx, timeoutMs = 15000) {
+  const isOurs = async (w) => {
+    try {
+      const name = await w.evaluate(() => chrome.runtime.getManifest().name);
+      return name === 'D2L Monokai & Visual Learning Studio';
+    } catch {
+      return false;
+    }
+  };
+  return await new Promise((resolve, reject) => {
+    let done = false;
+    const finish = (w) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      ctx.off('serviceworker', onW);
+      resolve(w);
+    };
+    const onW = async (w) => {
+      if (await isOurs(w)) finish(w);
+    };
+    const timer = setTimeout(() => {
+      clearInterval(poll);
+      ctx.off('serviceworker', onW);
+      reject(new Error('SW timeout'));
+    }, timeoutMs);
+    ctx.on('serviceworker', onW);
+    const poll = setInterval(async () => {
+      for (const w of ctx.serviceWorkers()) {
+        if (await isOurs(w)) finish(w);
+      }
+    }, 300);
+    for (const w of ctx.serviceWorkers()) {
+      void onW(w);
+    }
+  });
+}
+
+try {
+  const sw = await findOurServiceWorker(context);
+  const extId = sw.url().split('/')[2];
+  console.log('✓ Extension loaded on live Chrome, ID:', extId);
+
+  // =========================================================================
+  // TEST 1: LIVE https://d2l.ai/chapter_preliminaries/ndarray.html
+  // =========================================================================
+  const ndarrayPage = await context.newPage();
+  ndarrayPage.on('pageerror', (e) => pageErrors.push(`ndarray: ${e.message}`));
+  ndarrayPage.on('console', (m) => {
+    if (m.type() === 'error' && /Content Security Policy|EvalError/i.test(m.text())) {
+      cspErrors.push(`ndarray: ${m.text()}`);
+    }
+  });
+
+  await ndarrayPage.goto('https://d2l.ai/chapter_preliminaries/ndarray.html', {
+    waitUntil: 'networkidle',
+    timeout: 45000,
+  });
+  await ndarrayPage.waitForTimeout(1500);
+
+  const ndMetrics = await ndarrayPage.evaluate(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const bodyFg = getComputedStyle(document.body).color;
+    const kwEl = document.querySelector('code span.kw, code span.op');
+    const kwColor = kwEl ? getComputedStyle(kwEl).color : null;
+    const stamped = document.querySelectorAll('[data-d2l-tex]').length;
+    const mjxCount = document.querySelectorAll('mjx-container').length;
+    const chips = document.querySelectorAll('.d2l-mk-topic-chip').length;
+    const heapMB = performance.memory
+      ? Math.round(performance.memory.usedJSHeapSize / (1024 * 1024))
+      : null;
+    return {
+      theme: document.documentElement.dataset.d2lTheme,
+      bodyBg,
+      bodyFg,
+      kwColor,
+      stamped,
+      mjxCount,
+      chips,
+      heapMB,
+    };
+  });
+  console.log('✓ LIVE ndarray.html metrics:', JSON.stringify(ndMetrics));
+  assert.equal(ndMetrics.theme, 'monokai-classic');
+  assert.equal(ndMetrics.bodyBg, 'rgb(39, 40, 34)');
+  assert.ok(ndMetrics.chips >= 5, `Expected >=5 topic chips on live ndarray.html, got ${ndMetrics.chips}`);
+  assert.ok(ndMetrics.stamped >= 5, `Expected >=5 stamped MathJax formulas, got ${ndMetrics.stamped}`);
+
+  // Scroll to Broadcasting section & screenshot live Monokai dark mode
+  await ndarrayPage.locator('#sec-broadcasting').scrollIntoViewIfNeeded();
+  await ndarrayPage.waitForTimeout(400);
+  await ndarrayPage.screenshot({
+    path: path.join(shotDir, 'live-ndarray-monokai.png'),
+  });
+
+  // Click Topic Chip on Broadcasting -> verify Tensor Broadcasting Grid in SidePanel
+  await ndarrayPage.locator('#sec-broadcasting .d2l-mk-topic-chip').click();
+  await ndarrayPage.waitForTimeout(500);
+
+  const studioBroadcast = await context.newPage();
+  await studioBroadcast.setViewportSize({ width: 500, height: 860 });
+  studioBroadcast.on('pageerror', (e) => pageErrors.push(`studioBroadcast: ${e.message}`));
+  await studioBroadcast.goto(`chrome-extension://${extId}/sidepanel.html`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await studioBroadcast.waitForTimeout(700);
+  const bcText = await studioBroadcast.textContent('body');
+  assert.ok(bcText?.includes('Broadcasting'), 'Expected Broadcasting loaded in Studio');
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-tensor-broadcast.png'),
+  });
+  console.log('✓ LIVE Broadcasting Topic -> Tensor Grid Studio verified & captured');
+
+  // =========================================================================
+  // TEST 2: LIVE https://d2l.ai/chapter_preliminaries/calculus.html
+  // =========================================================================
+  const calcPage = await context.newPage();
+  calcPage.on('pageerror', (e) => pageErrors.push(`calculus: ${e.message}`));
+  await calcPage.goto('https://d2l.ai/chapter_preliminaries/calculus.html', {
+    waitUntil: 'networkidle',
+    timeout: 45000,
+  });
+  await calcPage.waitForTimeout(1800);
+
+  const calcMetrics = await calcPage.evaluate(() => {
+    const svgImg = document.querySelector('.quarto-figure img[src*=".svg"]');
+    const svgFilter = svgImg ? getComputedStyle(svgImg).filter : null;
+    const svgToggleCount = document.querySelectorAll('.d2l-mk-svg-toggle').length;
+    const stamped = Array.from(document.querySelectorAll('[data-d2l-tex]')).map((el) => ({
+      id: el.dataset.d2lEqId,
+      tex: (el.dataset.d2lTex || '').slice(0, 50),
+      display: el.dataset.d2lDisplay,
+    }));
+    return {
+      svgFilter,
+      svgToggleCount,
+      stampedCount: stamped.length,
+      displaySamples: stamped.filter((s) => s.display === 'true').slice(0, 4),
+    };
+  });
+  console.log('✓ LIVE calculus.html metrics:', JSON.stringify(calcMetrics));
+  assert.ok(calcMetrics.svgFilter?.includes('invert'), `Expected smart dark SVG filter, got ${calcMetrics.svgFilter}`);
+  assert.ok(calcMetrics.svgToggleCount >= 1, 'Expected SVG light/dark toggle buttons');
+  assert.ok(calcMetrics.displaySamples.length >= 2, 'Expected live MathJax display equations stamped');
+
+  // Shift+Click two real equations on live calculus.html to test Formula Group Selection Basket!
+  const eq1 = calcPage.locator('#eq-calculus-auto-1 [data-d2l-tex]').first();
+  const eq2 = calcPage.locator('#eq-calculus-linear-1d [data-d2l-tex]').first();
+  await eq1.scrollIntoViewIfNeeded();
+  await calcPage.waitForTimeout(300);
+  await eq1.click({ modifiers: ['Shift'], force: true });
+  await eq2.scrollIntoViewIfNeeded();
+  await eq2.click({ modifiers: ['Shift'], force: true });
+  await calcPage.waitForTimeout(400);
+
+  // Verify Shadow DOM Formula Group Basket appeared with 2 formulas!
+  const basketCountText = await calcPage.evaluate(() => {
+    const host = document.getElementById('d2l-monokai-overlay-host');
+    return host?.shadowRoot?.textContent ?? '';
+  });
+  assert.ok(
+    basketCountText.includes('(2)'),
+    `Expected Formula Group Basket with (2) equations, got: ${basketCountText}`,
+  );
+  await calcPage.screenshot({
+    path: path.join(shotDir, 'live-calculus-group-selection.png'),
+  });
+  console.log('✓ LIVE Shift+Click Formula Group Basket (2 formulas) verified & captured');
+
+  // Click single formula L(w) = 3w^2 - 4w + 2 with Alt+Click to visualize in Studio
+  await eq1.scrollIntoViewIfNeeded();
+  await eq1.click({ modifiers: ['Alt'], force: true });
+  await calcPage.waitForTimeout(500);
+
+  // Inspect SidePanel on live L(w) = 3w^2 - 4w + 2 -> PlotView + TableView + Autograd CompGraph
+  await studioBroadcast.reload({ waitUntil: 'domcontentloaded' });
+  await studioBroadcast.waitForTimeout(700);
+  const calcStudioText = await studioBroadcast.textContent('body');
+  assert.ok(
+    calcStudioText?.includes('L(w)') || calcStudioText?.includes('3w'),
+    'Expected L(w) loaded in SidePanel from live calculus.html Alt+Click',
+  );
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-plot.png'),
+  });
+
+  // Switch to Live TableView & screenshot
+  await studioBroadcast.getByRole('button', { name: /Bảng biểu/i }).click();
+  await studioBroadcast.waitForTimeout(350);
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-table.png'),
+  });
+
+  // Switch to Autograd Computation Graph & screenshot
+  await studioBroadcast.getByRole('button', { name: /Hình vẽ/i }).click();
+  await studioBroadcast.waitForTimeout(350);
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-compgraph.png'),
+  });
+
+  // Test Inline Pinning to live calculus.html via PIN_VISUAL_TO_PAGE
+  await calcPage.bringToFront();
+  await studioBroadcast.getByRole('button', { name: /Ghim vào bài học/i }).click();
+  await calcPage.waitForTimeout(500);
+  const pinnedHosts = await calcPage.locator('.d2l-mk-pinned-visual-host').count();
+  console.log('✓ Inline pinned visual cards on live calculus.html:', pinnedHosts);
+
+  // Popup screenshot
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 365, height: 500 });
+  await popup.goto(`chrome-extension://${extId}/popup.html`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await popup.waitForTimeout(350);
+  await popup.screenshot({
+    path: path.join(shotDir, 'live-popup.png'),
+  });
+
+  assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join('; ')}`);
+  assert.deepEqual(cspErrors, [], `CSP errors: ${cspErrors.join('; ')}`);
+  console.log('ALL LIVE https://d2l.ai PRODUCTION TESTS PASSED (0 errors)!');
+} finally {
+  await context.close();
+  fs.rmSync(userDataDir, { recursive: true, force: true });
+}

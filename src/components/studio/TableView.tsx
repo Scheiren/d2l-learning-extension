@@ -1,0 +1,238 @@
+import React, { useMemo, useState } from 'react';
+import type { LanguageCode } from '../../types/settings';
+import type { VisualSpec } from '../../types/visual-spec';
+import {
+  evaluateLiveTable,
+  exportTableToMarkdown,
+} from '../../engine/table-evaluator';
+import { t } from '../../i18n/messages';
+import { KaTeXMath } from '../common/KaTeXMath';
+
+interface TableViewProps {
+  spec: VisualSpec;
+  paramValues: Record<string, number>;
+  lang: LanguageCode;
+}
+
+export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang }) => {
+  const [subTab, setSubTab] = useState<'eval' | 'symbols' | 'compare'>('eval');
+  const [customPoints, setCustomPoints] = useState<number[]>([]);
+  const [probeInput, setProbeInput] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const evaluated = useMemo(
+    () => evaluateLiveTable(spec, paramValues, customPoints),
+    [spec, paramValues, customPoints],
+  );
+
+  const addCustomProbe = () => {
+    const val = Number(probeInput);
+    if (!Number.isFinite(val)) return;
+    setCustomPoints((prev) => [...prev, val]);
+    setProbeInput('');
+  };
+
+  const copyMd = async () => {
+    const md = exportTableToMarkdown(spec, evaluated, lang);
+    await navigator.clipboard?.writeText(md);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <div className="mk-card">
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 6,
+          marginBottom: 8,
+        }}
+      >
+        <div className="mk-subtabs" style={{ marginBottom: 0 }}>
+          <button
+            type="button"
+            className={`mk-subtab ${subTab === 'eval' ? 'active' : ''}`}
+            onClick={() => setSubTab('eval')}
+          >
+            {t(lang, 'subTabEval')}
+          </button>
+          <button
+            type="button"
+            className={`mk-subtab ${subTab === 'symbols' ? 'active' : ''}`}
+            onClick={() => setSubTab('symbols')}
+          >
+            {t(lang, 'subTabSymbols')} ({spec.table.symbols.length})
+          </button>
+          {spec.table.comparisons && spec.table.comparisons.length > 0 && (
+            <button
+              type="button"
+              className={`mk-subtab ${subTab === 'compare' ? 'active' : ''}`}
+              onClick={() => setSubTab('compare')}
+            >
+              {t(lang, 'subTabCompare')} ({spec.table.comparisons.length})
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="mk-btn"
+          style={{ padding: '3px 8px', fontSize: 11 }}
+          onClick={() => void copyMd()}
+        >
+          {copied ? '✓ Copied!' : `📋 ${t(lang, 'exportMarkdown')}`}
+        </button>
+      </div>
+
+      {subTab === 'eval' && (
+        <>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <input
+              type="number"
+              step="0.1"
+              placeholder={`${t(lang, 'customInputRow')} (${evaluated.xVar} = ...)`}
+              value={probeInput}
+              onChange={(e) => setProbeInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') addCustomProbe();
+              }}
+              className="mk-num-input"
+              style={{ flex: 1 }}
+            />
+            <button type="button" className="mk-btn mk-btn-primary" onClick={addCustomProbe}>
+              + {evaluated.xVar}
+            </button>
+          </div>
+
+          <div className="mk-table-wrap">
+            <table className="mk-table">
+              <thead>
+                <tr>
+                  <th>{evaluated.xVar}</th>
+                  {evaluated.seriesLabels.map((lbl, idx) => (
+                    <th key={`th-${idx}`}>{lbl.slice(0, 26)}</th>
+                  ))}
+                  <th>{t(lang, 'colDerivative')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evaluated.rows.map((row) => (
+                  <tr
+                    key={`r-${row.x}`}
+                    style={
+                      row.isCustom
+                        ? { background: 'rgba(166, 226, 46, 0.11)' }
+                        : undefined
+                    }
+                  >
+                    <td className="mk-mono" style={{ color: '#e6db74', fontWeight: 600 }}>
+                      {Number(row.x.toFixed(4))}
+                    </td>
+                    {row.values.map((v, idx) => (
+                      <td key={`v-${idx}`} className="mk-mono">
+                        <span>{Number.isFinite(v) ? Number(v.toFixed(4)) : 'NaN'}</span>
+                        {idx === 0 && (
+                          <span className="mk-spark-track">
+                            <span
+                              className="mk-spark-fill"
+                              style={{
+                                width: `${Math.round(row.sparkRatio * 100)}%`,
+                                background: v < 0 ? '#fd971f' : '#a6e22e',
+                              }}
+                            />
+                          </span>
+                        )}
+                      </td>
+                    ))}
+                    <td
+                      className="mk-mono"
+                      style={{
+                        color:
+                          Math.abs(row.derivative) < 1e-3
+                            ? '#e6db74'
+                            : row.derivative > 0
+                              ? '#a6e22e'
+                              : '#f92672',
+                      }}
+                    >
+                      {Number.isFinite(row.derivative)
+                        ? `${row.derivative >= 0 ? '+' : ''}${Number(row.derivative.toFixed(4))}`
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {subTab === 'symbols' && (
+        <div className="mk-table-wrap">
+          <table className="mk-table">
+            <thead>
+              <tr>
+                <th>{t(lang, 'colSymbol')}</th>
+                <th>{t(lang, 'colMeaning')}</th>
+                <th>{t(lang, 'colShapeDomain')}</th>
+                <th>{t(lang, 'colCodeEquiv')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spec.table.symbols.map((sym, i) => (
+                <tr key={`sym-${i}`}>
+                  <td style={{ color: '#66d9ef', fontWeight: 600 }}>
+                    <KaTeXMath tex={sym.symbolLatex} />
+                  </td>
+                  <td>{lang === 'vi' ? sym.meaningVi : sym.meaningEn}</td>
+                  <td className="mk-mono" style={{ color: '#e6db74' }}>
+                    {sym.shapeOrDomain}
+                  </td>
+                  <td className="mk-mono" style={{ color: '#a6e22e', fontSize: 11.5 }}>
+                    {sym.codeEquiv}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {subTab === 'compare' && spec.table.comparisons && (
+        <div className="mk-table-wrap">
+          <table className="mk-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Formula</th>
+                <th>{t(lang, 'colShapeDomain')}</th>
+                <th>{t(lang, 'colMeaning')}</th>
+                <th>Deep Learning</th>
+              </tr>
+            </thead>
+            <tbody>
+              {spec.table.comparisons.map((c, idx) => (
+                <tr key={`cmp-${idx}`}>
+                  <td style={{ fontWeight: 700, color: '#fd971f' }}>{c.item}</td>
+                  <td>
+                    <KaTeXMath tex={c.formulaLatex} />
+                  </td>
+                  <td className="mk-mono" style={{ color: '#66d9ef' }}>
+                    {c.rangeOrShape}
+                  </td>
+                  <td>{lang === 'vi' ? c.keyPropertyVi : c.keyPropertyEn}</td>
+                  <td style={{ color: '#b8b4a0' }}>
+                    {lang === 'vi' ? c.dlUsageVi : c.dlUsageEn}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
