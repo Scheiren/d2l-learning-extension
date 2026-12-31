@@ -11,6 +11,7 @@ export interface ExtensionSettings {
   focusMode: boolean;
   selectionBadgesEnabled: boolean;
   aiProvider: AIProvider;
+  autoAiFallback: boolean;
   geminiApiKey: string;
   geminiModel: string;
   ollamaBaseUrl: string;
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   focusMode: false,
   selectionBadgesEnabled: true,
   aiProvider: 'none',
+  autoAiFallback: false,
   geminiApiKey: '',
   geminiModel: 'gemini-2.5-flash',
   ollamaBaseUrl: 'http://localhost:11434',

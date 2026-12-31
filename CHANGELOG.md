@@ -2,6 +2,18 @@
 
 All notable changes to **D2L Monokai & Visual Learning Studio** are documented here.
 
+## [1.0.3] - 2026-12-31
+
+### Full Deep Learning Offline Engine (Chapters 1–12 — Zero AI Clicks Needed)
+- **Universal Symbolic Projection (`math-ast.ts`):** Automatically projects real D2L symbolic formulas (`\mathbf{w}^\top \mathbf{x} + b`, `\|\mathbf{w}\|_2^2`, `\frac{1}{n}\sum_{i=1}^n ...`, `\mathbb{E}[\cdot]`, piecewise `\begin{cases}...\end{cases}`, `\odot`, `\log_2`, `\ell`) into transparent 1D interactive curves with a live projection badge — eliminating manual AI clicks while keeping pure set declarations (`\in \mathbb{R}^{n\times q}`) honestly plot-free.
+- **14 New Deep Learning Offline Presets (Chapters 5–12, total 28 D2L presets):**
+  - **Scaled Dot-Product Attention & Transformer (`attention-weights`):** Interactive side-by-side comparison of Unscaled `softmax(QKᵀ)` saturation vs Scaled `softmax(QKᵀ / √d_k)` as `d_k` grows.
+  - **2D Convolution, Padding & Stride (`conv2d-output`):** Interactive `(H + 2p)` padded input grid, highlighted `k×k` sliding kernel window, and exact output feature map `O = ⌊(H − k + 2p)/s⌋ + 1`.
+  - **Dropout Inverted Scaling (`dropout-mask`):** Live neuron mask & `1/(1−p)` survivor scaling proving `E[h'] = h`.
+  - **Plus instant offline visualizers for:** Sinusoidal Positional Encoding, Pooling, BatchNorm/LayerNorm, ResNet Skip Highway (`H(x) = F(x) + x` + `detach()`), Weight Decay ($L_2$), Xavier/Numerical Stability, RNN/BPTT Gradient Clipping, LSTM/GRU Memory Retention ($f_t^k$), Warmup + Cosine Annealing LR Scheduler, Momentum/Adam EWMA, Binary Entropy / KL Divergence, and Huber vs MSE vs MAE Loss.
+- **Opt-In Auto-AI Fallback Toggle:** Added `"Tự động gọi AI khi gặp công thức lạ"` toggle in the AI drawer (recommended with free unlimited Local Ollama; off by default to conserve Gemini Free Tier quota).
+- **Expanded Verification:** Verified live on **9 real `https://d2l.ai` chapters** (Ch 1–11: `ndarray`, `calculus`, `linear-algebra`, `softmax-regression`, `dropout`, `conv-layer`, `resnet`, `rnn`, `attention-scoring-functions`) + end-to-end MV3 Service Worker ↔ local HTTP Ollama proxy test (`14` unit suites / `35` tests).
+
 ## [1.0.2] - 2026-12-31
 
 ### Zero-Fake-Plot Overhaul & Pedagogical Clarity v2

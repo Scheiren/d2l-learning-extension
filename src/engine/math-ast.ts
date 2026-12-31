@@ -48,9 +48,17 @@ const BUILTIN_FUNCS: Record<string, (...args: number[]) => number> = {
   pow: Math.pow,
   sigmoid: (z: number) => 1 / (1 + Math.exp(-z)),
   relu: (z: number) => Math.max(0, z),
+  leaky_relu: (z: number, a = 0.1) => (z >= 0 ? z : a * z),
+  elu: (z: number, a = 1) => (z >= 0 ? z : a * (Math.exp(z) - 1)),
+  swish: (z: number) => z / (1 + Math.exp(-z)),
+  silu: (z: number) => z / (1 + Math.exp(-z)),
   softplus: (z: number) => Math.log1p(Math.exp(z)),
   gelu: (z: number) =>
     0.5 * z * (1 + Math.tanh(Math.sqrt(2 / Math.PI) * (z + 0.044715 * z ** 3))),
+  step: (z: number) => (z >= 0 ? 1 : 0),
+  clamp: (z: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, z)),
+  huber: (r: number, d = 1) =>
+    Math.abs(r) <= d ? 0.5 * r * r : d * (Math.abs(r) - 0.5 * d),
 };
 
 const RESERVED_IDENTIFIERS = new Set([
@@ -145,18 +153,27 @@ export function latexToMathJs(texInput: string): string {
     .replace(/^\\\[|\\\]$/g, '')
     .replace(/^\\\(|\\\)$/g, '')
     .replace(/\\tag\{[^}]*\}/g, '')
-    .replace(/\\left\s*/g, '')
-    .replace(/\\right\s*/g, '')
+    .replace(/\\(left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|displaystyle|textstyle|scriptstyle)\b/g, ' ')
     .replace(/\\operatorname\*?\{([^{}]+)\}/g, ' $1 ')
-    .replace(/\\(mathbf|boldsymbol|bm|mathrm|textrm|mathit|mathcal)\{([^{}]+)\}/g, ' $2 ')
+    .replace(/\\(mathbf|boldsymbol|bm|mathrm|textrm|mathit|mathcal|vec|overline|underline)\{([^{}]+)\}/g, ' $2 ')
     .replace(/\\hat\{([^{}]+)\}/g, '$1_hat')
     .replace(/\\tilde\{([^{}]+)\}/g, '$1_tilde')
     .replace(/\\bar\{([^{}]+)\}/g, '$1_bar')
     .replace(/([A-Za-z])(?:\^\{\(([A-Za-z0-9]+)\)\}|\^\(([A-Za-z0-9]+)\))/g, '$1_$2$3')
     .replace(/\\text\{(ReLU|relu)\}/g, 'relu')
+    .replace(/\\text\{(LeakyReLU|leaky_relu)\}/g, 'leaky_relu')
     .replace(/\\text\{(sigmoid|Sigmoid)\}/g, 'sigmoid')
     .replace(/\\text\{(GELU|gelu)\}/g, 'gelu')
-    .replace(/\\text\{([^{}]+)\}/g, '$1');
+    .replace(/\\text\{(ELU|elu)\}/g, 'elu')
+    .replace(/\\text\{(Swish|swish|SiLU|silu)\}/g, 'swish')
+    .replace(/\\text\{(tanh|exp|log|sin|cos|max|min)\}/g, '$1')
+    .replace(/\\text\{([^{}]+)\}/g, '$1')
+    .replace(/\\log_2\b/g, 'log2')
+    .replace(/\\log_\{10\}\b/g, 'log10')
+    .replace(/\\ell\b/g, 'l')
+    .replace(/\\(odot|otimes|circ)\b/g, ' * ')
+    .replace(/\\oplus\b/g, ' + ')
+    .replace(/\\[,;:!\s]/g, ' ');
 
   // Replace |x| with abs(x)
   s = s.replace(/\|([^|]+)\|/g, 'abs($1)');
@@ -220,6 +237,116 @@ export function latexToMathJs(texInput: string): string {
   }
 
   return s.replace(/\s*\*\s*/g, '*').replace(/\s+/g, ' ').trim();
+}
+
+export interface ConcreteProjectionResult {
+  expr: string;
+  noteVi: string;
+  noteEn: string;
+}
+
+/**
+ * Safely projects common Deep Learning symbolic equations (transpose dot products,
+ * L2/L1 norms, empirical sums, expectations, piecewise cases) into a transparent
+ * 1D concrete slice when direct scalar evaluation fails. Always skips pure set
+ * declarations (\in \mathbb{R}) or raw matrix blocks to preserve Zero-Fake-Plot.
+ */
+export function projectSymbolicLatexToConcreteMathJs(
+  rawTex: string,
+): ConcreteProjectionResult | null {
+  const src = rawTex.trim();
+  if (!src) return null;
+
+  // Never project pure set/type declarations or raw matrix literals
+  if (/\\in\b|\\begin\{(bmatrix|pmatrix|vmatrix|matrix)\}|\\cup|\\cap|\\mid\b|\\rightarrow|\\Longrightarrow/.test(src)) {
+    return null;
+  }
+
+  // Case 1: 2-branch piecewise \begin{cases} e1 & x > c \\ e2 & otherwise \end{cases}
+  const casesMatch = src.match(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/);
+  if (casesMatch) {
+    const rows = casesMatch[1]
+      .split(/\\\\/)
+      .map((r) => r.trim())
+      .filter(Boolean);
+    if (rows.length === 2) {
+      const [r1Expr, r1Cond = ''] = rows[0].split('&').map((s) => s.trim());
+      const [r2Expr] = rows[1].split('&').map((s) => s.trim());
+      const e1 = latexToMathJs(r1Expr);
+      const e2 = latexToMathJs(r2Expr);
+      if (e1 && e2 && tryParseMathAst(e1) && tryParseMathAst(e2)) {
+        const cmpMatch = r1Cond.match(/([a-zA-Z]|\\\|[^|]+\\\|)\s*(>|\\ge|\\geq|<|\\le|\\leq)\s*([+-]?\d*\.?\d+|[a-zA-Z\\]+)/);
+        const vName = cmpMatch && /^[a-zA-Z]$/.test(cmpMatch[1]) ? cmpMatch[1] : 'x';
+        const op = cmpMatch?.[2] ?? '>';
+        const thr = cmpMatch ? latexToMathJs(cmpMatch[3]) || '0' : '0';
+        const isGreater = op === '>' || op === '\\ge' || op === '\\geq';
+        const condArg = isGreater ? `(${vName}) - (${thr})` : `(${thr}) - (${vName})`;
+        const combined = `step(${condArg}) * (${e1}) + (1 - step(${condArg})) * (${e2})`;
+        if (tryParseMathAst(combined)) {
+          return {
+            expr: combined,
+            noteVi: 'Tự động biên dịch công thức phân nhánh (piecewise cases) thành hàm từng khúc sống.',
+            noteEn: 'Automatically compiled piecewise cases into an interactive step-branched curve.',
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  let s = src;
+  const notesVi: string[] = [];
+  const notesEn: string[] = [];
+
+  // Strip expectation wrapper \mathbb{E}[...] -> inner
+  if (/\\mathbb\{E\}/.test(s)) {
+    s = s.replace(/\\mathbb\{E\}(?:_\{[^}]*\})?\s*(?:\\left)?[\[(]([\s\S]*?)(?:\\right)?[\])]/g, '($1)');
+    notesVi.push('lấy giá trị kỳ vọng đại diện E[·]');
+    notesEn.push('evaluating representative expected term E[·]');
+  }
+
+  // Convert transpose dot-product w^\top x -> w * x
+  if (/\^(\\top|T|\{\\top\}|\{T\})/.test(s)) {
+    s = s.replace(/\^(\\top|T|\{\\top\}|\{T\})/g, ' * ');
+    notesVi.push('chiếu tích vô hướng về lát cắt 1D (wᵀx → w·x)');
+    notesEn.push('1D scalar slice of inner product (wᵀx → w·x)');
+  }
+
+  // Convert norms \|w\|_2^2 -> (w)^2, \|w\|_1 -> abs(w), \|w\|_2 -> abs(w)
+  if (/\\\|/.test(s)) {
+    s = s
+      .replace(/\\\|([^|]+)\\\|_\{?2\}?\^\{?2\}?/g, '(($1)^2)')
+      .replace(/\\\|([^|]+)\\\|\^\{?2\}?_\{?2\}?/g, '(($1)^2)')
+      .replace(/\\\|([^|]+)\\\|\^\{?2\}?/g, '(($1)^2)')
+      .replace(/\\\|([^|]+)\\\|_\{?[12F]\}?/g, 'abs($1)')
+      .replace(/\\\|([^|]+)\\\|/g, 'abs($1)');
+    notesVi.push('chiếu chuẩn vector ‖·‖ về đại lượng vô hướng 1D');
+    notesEn.push('projecting vector norm ‖·‖ to 1D scalar magnitude');
+  }
+
+  // Convert finite average/sum \frac{1}{n}\sum_{i=1}^n inner -> representative sample term
+  if (/\\sum/.test(s)) {
+    s = s
+      .replace(/\\frac\{1\}\{[nNmM]\}\s*\\sum(?:_\{[^}]*\}|_[a-zA-Z0-9])?(?:\^\{[^}]*\}|\^[a-zA-Z0-9])?/g, '')
+      .replace(/\\sum(?:_\{[^}]*\}|_[a-zA-Z0-9])?(?:\^\{[^}]*\}|\^[a-zA-Z0-9])?/g, '')
+      .replace(/([A-Za-z])_\{?[ijk]\}?/g, '$1')
+      .replace(/([A-Za-z])\^\{\([ijk]\)\}/g, '$1');
+    notesVi.push('minh hoạ trực tiếp 1 hạng tử đại diện trong tổng Σ');
+    notesEn.push('plotting one representative sample term of summation Σ');
+  }
+
+  if (notesVi.length === 0) return null;
+
+  const expr = latexToMathJs(s);
+  if (!expr || !tryParseMathAst(expr) || extractFreeVariables(expr).length === 0) {
+    return null;
+  }
+
+  return {
+    expr,
+    noteVi: `Chiếu toán học tự động (${notesVi.join('; ')}) — không cần gọi AI.`,
+    noteEn: `Automatic 1D mathematical projection (${notesEn.join('; ')}) — instant offline.`,
+  };
 }
 
 export function evalAstNode(node: MathNode, scope: Record<string, number>): number {
@@ -568,10 +695,23 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
   }
 
   // 2. Parse plottable scalar / multivariable algebraic equations directly with Zero-Eval AST
+  //    or via transparent 1D symbolic projection (dot-product, norms, finite sums, piecewise cases)
+  let projectionNoteVi: string | undefined;
+  let projectionNoteEn: string | undefined;
+
   const usable = bundle.formulas
     .map((f) => {
-      const expr = latexToMathJs(f.computableRhs);
-      const ast = expr ? tryParseMathAst(expr) : null;
+      let expr = latexToMathJs(f.computableRhs);
+      let ast = expr ? tryParseMathAst(expr) : null;
+      if (!ast || extractFreeVariables(expr).length === 0) {
+        const proj = projectSymbolicLatexToConcreteMathJs(f.computableRhs);
+        if (proj) {
+          expr = proj.expr;
+          ast = tryParseMathAst(expr);
+          projectionNoteVi = projectionNoteVi ?? proj.noteVi;
+          projectionNoteEn = projectionNoteEn ?? proj.noteEn;
+        }
+      }
       return { formula: f, expr, ast };
     })
     .filter((item) => item.ast !== null && extractFreeVariables(item.expr).length > 0);
@@ -758,6 +898,8 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
           : `Dashed pink curve shows instantaneous rate of change w.r.t. ${xVar}; positive means increasing.`,
       substitutionExpr: !is3D ? usable[0].expr : undefined,
       substitutionLabel: primaryLabel,
+      concreteSampleNoteVi: projectionNoteVi,
+      concreteSampleNoteEn: projectionNoteEn,
       interactiveTipVi: is3D
         ? 'Giữ chuột kéo trực tiếp trên hình 3D để xoay góc nhìn.'
         : `Kéo thanh trượt ${probeVar} để xem tiếp tuyến trượt dọc đường cong và giá trị thế số nhảy trực tiếp.`,

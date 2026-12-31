@@ -1,6 +1,6 @@
 {
   "name": "d2l-monokai-visual-studio",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Monokai Dark Mode & Interactive Visual Learning Studio (Plots, Tables, Tensor & Computation Diagrams + Gemini/Ollama AI) for Dive into Deep Learning (d2l.ai)",
   "private": true,
   "type": "module",

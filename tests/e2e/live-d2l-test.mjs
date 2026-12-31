@@ -321,6 +321,80 @@ try {
   });
   console.log('✓ LIVE softmax-regression.html Softmax -> ProbabilityBarPlot verified & captured');
 
+  // =========================================================================
+  // TEST 5-9: DEEP LEARNING CHAPTERS (Ch 5 Dropout, Ch 7 Conv2D, Ch 8 ResNet, Ch 9 RNN, Ch 11 Attention)
+  // Proving 100% rich offline visuals WITHOUT pressing "Phân tích sâu AI"!
+  // =========================================================================
+  const deepChapters = [
+    {
+      name: 'Ch 5 Dropout',
+      url: 'https://d2l.ai/chapter_multilayer-perceptrons/dropout.html',
+      expectSelector: 'svg[aria-label="Probability and Distribution Bar Plot"]',
+      expectText: /Dropout|Inverted/i,
+      shot: null,
+    },
+    {
+      name: 'Ch 7 Conv2D',
+      url: 'https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html',
+      expectSelector: 'svg[aria-label="Probability and Distribution Bar Plot"]',
+      expectText: /Conv2D|Tích chập/i,
+      shot: 'live-studio-conv2d.png',
+    },
+    {
+      name: 'Ch 8 ResNet',
+      url: 'https://d2l.ai/chapter_convolutional-modern/resnet.html',
+      expectSelector: 'svg',
+      expectText: /ResNet|Residual|Kết nối Tắt/i,
+      shot: null,
+    },
+    {
+      name: 'Ch 9 RNN & BPTT',
+      url: 'https://d2l.ai/chapter_recurrent-neural-networks/rnn.html',
+      expectSelector: 'svg',
+      expectText: /RNN|BPTT|Gradient Clipping/i,
+      shot: null,
+    },
+    {
+      name: 'Ch 11 Scaled Dot-Product Attention',
+      url: 'https://d2l.ai/chapter_attention-mechanisms-and-transformers/attention-scoring-functions.html',
+      sectionMatch: /Dot-Product Attention/i,
+      expectSelector: 'svg[aria-label="Probability and Distribution Bar Plot"]',
+      expectText: /Attention|√d_k/i,
+      shot: 'live-studio-attention.png',
+    },
+  ];
+
+  for (const ch of deepChapters) {
+    const p = await context.newPage();
+    p.on('pageerror', (e) => pageErrors.push(`${ch.name}: ${e.message}`));
+    await p.goto(ch.url, { waitUntil: 'networkidle', timeout: 45000 });
+    await p.waitForTimeout(1200);
+    const chip = ch.sectionMatch
+      ? p
+          .locator('section')
+          .filter({ has: p.locator(':scope > h2, :scope > h3', { hasText: ch.sectionMatch }) })
+          .locator('.d2l-mk-topic-chip')
+          .first()
+      : p.locator('.d2l-mk-topic-chip').first();
+    await chip.scrollIntoViewIfNeeded();
+    await chip.click();
+    await p.waitForTimeout(500);
+
+    await studioBroadcast.reload({ waitUntil: 'domcontentloaded' });
+    await studioBroadcast.waitForTimeout(700);
+    const bodyText = (await studioBroadcast.textContent('body')) || '';
+    const svgCnt = await studioBroadcast.locator(ch.expectSelector).count();
+    assert.ok(
+      ch.expectText.test(bodyText) && svgCnt >= 1,
+      `Expected rich offline visual for ${ch.name} without AI click (svgCnt=${svgCnt})`,
+    );
+    if (ch.shot) {
+      await studioBroadcast.screenshot({ path: path.join(shotDir, ch.shot) });
+    }
+    console.log(`✓ LIVE ${ch.name} -> Instant offline interactive visual verified (0 AI clicks)`);
+    await p.close();
+  }
+
   // Popup screenshot
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 365, height: 500 });

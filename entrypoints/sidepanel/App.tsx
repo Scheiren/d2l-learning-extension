@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookMarked,
@@ -134,6 +134,7 @@ export const SidePanelApp: React.FC = () => {
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [ollamaStatus, setOllamaStatus] = useState<string | null>(null);
+  const autoAiHandledIdRef = useRef<string | null>(null);
 
   const flashToast = (msg: string) => {
     setStatusToast(msg);
@@ -164,6 +165,39 @@ export const SidePanelApp: React.FC = () => {
       unsubSel();
     };
   }, []);
+
+  // Optional auto-AI synthesis ONLY when enabled by user AND local engine hits a rare symbolic-identity
+  useEffect(() => {
+    if (
+      !settings.autoAiFallback ||
+      settings.aiProvider === 'none' ||
+      !selection ||
+      !spec ||
+      spec.archetype !== 'symbolic-identity' ||
+      aiLoading ||
+      autoAiHandledIdRef.current === selection.id
+    ) {
+      return;
+    }
+    autoAiHandledIdRef.current = selection.id;
+    let cancelled = false;
+    setAiLoading(true);
+    const msg: RuntimeMessage = { type: 'SYNTHESIZE_AI_SPEC', bundle: selection };
+    void chrome.runtime
+      ?.sendMessage?.(msg)
+      .then((resp: { ok: boolean; spec?: VisualSpec; error?: string } | undefined) => {
+        if (!cancelled && resp?.ok && resp.spec) {
+          setSpec(resp.spec);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setAiLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [settings.autoAiFallback, settings.aiProvider, selection, spec, aiLoading]);
 
   const requestProviderOriginPermission = async (provider: AIProvider) => {
     if (!chrome.permissions?.request) return;
@@ -497,6 +531,38 @@ export const SidePanelApp: React.FC = () => {
                   )}
                 </>
               )}
+              {settings.aiProvider !== 'none' && (
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    padding: '7px 9px',
+                    borderRadius: 7,
+                    background: 'var(--mk-bg-input)',
+                    border: '1px solid var(--mk-border)',
+                    cursor: 'pointer',
+                    fontSize: 11.5,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={settings.autoAiFallback}
+                    onChange={(e) =>
+                      updateSettings({ autoAiFallback: e.target.checked })
+                    }
+                    style={{ marginTop: 2, accentColor: 'var(--mk-purple)' }}
+                  />
+                  <div>
+                    <div style={{ color: 'var(--mk-fg)', fontWeight: 600 }}>
+                      {t(lang, 'autoAiFallback')}
+                    </div>
+                    <div style={{ color: 'var(--mk-muted)', fontSize: 10.5, marginTop: 2 }}>
+                      {t(lang, 'autoAiFallbackHint')}
+                    </div>
+                  </div>
+                </label>
+              )}
             </div>
           </div>
         )}
@@ -676,6 +742,38 @@ export const SidePanelApp: React.FC = () => {
                   <ArrowRight size={14} style={{ color: 'var(--mk-comment)', flexShrink: 0 }} />
                 </button>
               ))}
+              {settings.aiProvider !== 'none' && (
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    padding: '7px 9px',
+                    borderRadius: 7,
+                    background: 'var(--mk-bg-input)',
+                    border: '1px solid var(--mk-border)',
+                    cursor: 'pointer',
+                    fontSize: 11.5,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={settings.autoAiFallback}
+                    onChange={(e) =>
+                      updateSettings({ autoAiFallback: e.target.checked })
+                    }
+                    style={{ marginTop: 2, accentColor: 'var(--mk-purple)' }}
+                  />
+                  <div>
+                    <div style={{ color: 'var(--mk-fg)', fontWeight: 600 }}>
+                      {t(lang, 'autoAiFallback')}
+                    </div>
+                    <div style={{ color: 'var(--mk-muted)', fontSize: 10.5, marginTop: 2 }}>
+                      {t(lang, 'autoAiFallbackHint')}
+                    </div>
+                  </div>
+                </label>
+              )}
             </div>
           </div>
         )}

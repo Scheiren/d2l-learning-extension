@@ -14,6 +14,27 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
   lang,
 }) => {
   const mode = plot.barConfig?.mode ?? 'softmax-simplex';
+  const llnP = paramValues.p ?? 0.5;
+  const llnNMax = Math.max(20, paramValues.n_max ?? 200);
+  const llnPoints = useMemo(() => {
+    if (mode !== 'coin-lln') return [];
+    let seed = 42;
+    const rand = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let tVal = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      tVal = (tVal + Math.imul(tVal ^ (tVal >>> 7), 61 | tVal)) ^ tVal;
+      return ((tVal ^ (tVal >>> 14)) >>> 0) / 4294967296;
+    };
+    let heads = 0;
+    const out: Array<{ n: number; freq: number; se: number }> = [];
+    for (let n = 1; n <= llnNMax; n++) {
+      if (rand() < llnP) heads++;
+      if (n <= 20 || n % Math.max(1, Math.floor(llnNMax / 80)) === 0 || n === llnNMax) {
+        out.push({ n, freq: heads / n, se: Math.sqrt((llnP * (1 - llnP)) / n) });
+      }
+    }
+    return out;
+  }, [mode, llnP, llnNMax]);
 
   // 1. Softmax 3-class simplex + Temperature T
   if (mode === 'softmax-simplex') {
@@ -186,28 +207,212 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
     );
   }
 
-  // 4. Law of Large Numbers (Coin Toss Convergence + ±SE Band)
-  const p = paramValues.p ?? 0.5;
-  const nMax = Math.max(20, paramValues.n_max ?? 200);
-  const points = useMemo(() => {
-    // Deterministic PRNG (Mulberry32) so slider movement stays crisp without random jitter
-    let seed = 42;
-    const rand = () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let tVal = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      tVal = (tVal + Math.imul(tVal ^ (tVal >>> 7), 61 | tVal)) ^ tVal;
-      return ((tVal ^ (tVal >>> 14)) >>> 0) / 4294967296;
+  // 4. Scaled Dot-Product Attention (Unscaled vs Scaled by 1/sqrt(d_k))
+  if (mode === 'attention-weights') {
+    const dk = Math.max(1, paramValues.dk ?? 64);
+    const qMatch = paramValues.q_match ?? 1.0;
+    const baseScores = [1.4 * qMatch, 0.7 * qMatch, 0.1, -0.6];
+    const scaleFactor = Math.sqrt(dk);
+
+    const softmaxArr = (arr: number[]) => {
+      const m = Math.max(...arr);
+      const exps = arr.map((v) => Math.exp(v - m));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      return exps.map((e) => e / sum);
     };
-    let heads = 0;
-    const out: Array<{ n: number; freq: number; se: number }> = [];
-    for (let n = 1; n <= nMax; n++) {
-      if (rand() < p) heads++;
-      if (n <= 20 || n % Math.max(1, Math.floor(nMax / 80)) === 0 || n === nMax) {
-        out.push({ n, freq: heads / n, se: Math.sqrt((p * (1 - p)) / n) });
-      }
-    }
-    return out;
-  }, [p, nMax]);
+
+    const scaledWeights = softmaxArr(baseScores);
+    const unscaledWeights = softmaxArr(baseScores.map((s) => s * scaleFactor));
+    const keys = ['Key 1 (Khớp)', 'Key 2 (Vừa)', 'Key 3 (Trung)', 'Key 4 (Khác)'];
+    const keysEn = ['Key 1 (Match)', 'Key 2 (Mid)', 'Key 3 (Neutral)', 'Key 4 (Far)'];
+    const saturated = unscaledWeights[0] > 0.98;
+
+    return (
+      <div className="mk-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+          <span className="mk-badge">√d_k = {scaleFactor.toFixed(1)} (d_k = {dk})</span>
+          <span
+            className="mk-badge"
+            style={{
+              color: saturated ? '#f92672' : '#a6e22e',
+              borderColor: saturated ? 'rgba(249,38,114,0.4)' : 'rgba(166,226,46,0.4)',
+              background: saturated ? 'rgba(249,38,114,0.12)' : 'rgba(166,226,46,0.12)',
+            }}
+          >
+            {saturated
+              ? lang === 'vi'
+                ? '⚠ Unscaled bị bão hoà (>98%)!'
+                : '⚠ Unscaled saturated (>98%)!'
+              : lang === 'vi'
+                ? '✓ Phân bổ mượt'
+                : '✓ Smooth distribution'}
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 12, marginBottom: 6, fontSize: 11 }} className="mk-mono">
+          <span style={{ color: '#a6e22e' }}>■ Scaled (QKᵀ / √d_k)</span>
+          <span style={{ color: '#f92672' }}>■ Unscaled (QKᵀ)</span>
+        </div>
+
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 205" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+          {scaledWeights.map((sw, i) => {
+            const uw = unscaledWeights[i];
+            const y = 16 + i * 46;
+            return (
+              <g key={keys[i]}>
+                <text x={10} y={y + 20} fill="#f8f8f2" fontSize="11" fontFamily="monospace">
+                  {lang === 'vi' ? keys[i] : keysEn[i]}
+                </text>
+                <rect x={122} y={y + 3} width={250} height={14} rx={4} fill="#272822" />
+                <rect x={122} y={y + 3} width={Math.max(3, sw * 250)} height={14} rx={4} fill="#a6e22e" />
+                <text x={380} y={y + 14} fill="#a6e22e" fontSize="10.5" fontWeight="bold" fontFamily="monospace">
+                  {(sw * 100).toFixed(1)}%
+                </text>
+
+                <rect x={122} y={y + 21} width={250} height={11} rx={4} fill="#272822" />
+                <rect x={122} y={y + 21} width={Math.max(3, uw * 250)} height={11} rx={4} fill="#f92672" fillOpacity={0.85} />
+                <text x={380} y={y + 30} fill="#f92672" fontSize="10" fontFamily="monospace">
+                  {(uw * 100).toFixed(1)}%
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  // 5. Dropout Inverted Scaling Visual (h' = h / (1 - p))
+  if (mode === 'dropout-mask') {
+    const p = Math.min(0.85, Math.max(0, paramValues.p ?? 0.5));
+    const scale = 1 / (1 - p);
+    const baseUnits = [1.0, 0.85, 1.2, 0.75, 1.1, 0.9];
+    const thresholds = [0.62, 0.18, 0.78, 0.34, 0.51, 0.88];
+    const kept = baseUnits.map((val, i) => ({
+      id: `h${i + 1}`,
+      raw: val,
+      alive: thresholds[i] >= p,
+      out: thresholds[i] >= p ? val * scale : 0,
+    }));
+    const rawMean = baseUnits.reduce((a, b) => a + b, 0) / baseUnits.length;
+    const outMean = kept.reduce((a, b) => a + b.out, 0) / kept.length;
+
+    return (
+      <div className="mk-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+          <span className="mk-badge">Scale = 1/(1−p) = {scale.toFixed(2)}×</span>
+          <span className="mk-badge" style={{ color: '#66d9ef', borderColor: 'rgba(102,217,239,0.35)' }}>
+            Mean: {rawMean.toFixed(2)} → {outMean.toFixed(2)}
+          </span>
+        </div>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 185" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+          {kept.map((u, i) => {
+            const x = 22 + i * 68;
+            const barH = Math.min(115, u.out * 38);
+            const rawH = Math.min(115, u.raw * 38);
+            return (
+              <g key={u.id}>
+                <rect x={x + 6} y={142 - rawH} width={42} height={rawH} rx={4} fill="none" stroke="#66d9ef" strokeDasharray="3 3" strokeOpacity={0.5} />
+                {u.alive ? (
+                  <rect x={x + 6} y={142 - barH} width={42} height={barH} rx={4} fill="#a6e22e" fillOpacity={0.85} />
+                ) : (
+                  <rect x={x + 6} y={136} width={42} height={6} rx={2} fill="#f92672" fillOpacity={0.65} />
+                )}
+                <text x={x + 27} y={142 - Math.max(barH, 10) - 6} fill={u.alive ? '#a6e22e' : '#f92672'} fontSize="10.5" fontWeight="bold" fontFamily="monospace" textAnchor="middle">
+                  {u.alive ? u.out.toFixed(2) : 'DROP'}
+                </text>
+                <text x={x + 27} y={162} fill="#f8f8f2" fontSize="11" fontFamily="monospace" textAnchor="middle">
+                  {u.id}
+                </text>
+              </g>
+            );
+          })}
+          <line x1={16} x2={424} y1={142} y2={142} stroke="rgba(248,248,242,0.2)" />
+        </svg>
+      </div>
+    );
+  }
+
+  // 6. 2D Convolution Spatial Grid (Input + Padding + Kernel -> Output)
+  if (mode === 'conv2d-output') {
+    const H = Math.max(3, Math.round(paramValues.H ?? 6));
+    const k = Math.max(1, Math.min(H, Math.round(paramValues.k ?? 3)));
+    const p = Math.max(0, Math.round(paramValues.p ?? 1));
+    const s = Math.max(1, Math.round(paramValues.s ?? 1));
+    const padded = H + 2 * p;
+    const O = Math.max(1, Math.floor((H - k + 2 * p) / s) + 1);
+    const cellIn = Math.min(18, Math.floor(165 / padded));
+    const cellOut = Math.min(20, Math.floor(150 / O));
+
+    return (
+      <div className="mk-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+          <span className="mk-badge">
+            O = ⌊({H} − {k} + 2·{p}) / {s}⌋ + 1 = {O}
+          </span>
+          <span className="mk-badge" style={{ color: '#a6e22e', borderColor: 'rgba(166,226,46,0.35)' }}>
+            {H}×{H} → {O}×{O}
+          </span>
+        </div>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 210" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+          <text x={20} y={18} fill="#66d9ef" fontSize="11" fontWeight="bold" fontFamily="monospace">
+            Input ({H}×{H}) + Pad ({p})
+          </text>
+          {Array.from({ length: padded }).map((_, r) =>
+            Array.from({ length: padded }).map((__, c) => {
+              const isPad = r < p || c < p || r >= p + H || c >= p + H;
+              const inKernel = r < k && c < k;
+              return (
+                <rect
+                  key={`in-${r}-${c}`}
+                  x={20 + c * (cellIn + 1)}
+                  y={28 + r * (cellIn + 1)}
+                  width={cellIn}
+                  height={cellIn}
+                  rx={2}
+                  fill={inKernel ? 'rgba(249,38,114,0.45)' : isPad ? 'rgba(174,129,255,0.16)' : 'rgba(102,217,239,0.2)'}
+                  stroke={inKernel ? '#f92672' : isPad ? '#ae81ff' : '#66d9ef'}
+                  strokeWidth={inKernel ? 1.4 : 0.7}
+                  strokeDasharray={isPad && !inKernel ? '2 2' : undefined}
+                />
+              );
+            }),
+          )}
+
+          <text x={222} y={115} fill="#e6db74" fontSize="18" fontWeight="bold" textAnchor="middle">
+            →
+          </text>
+          <text x={222} y={132} fill="#b8b4a0" fontSize="9.5" fontFamily="monospace" textAnchor="middle">
+            {k}×{k}, s={s}
+          </text>
+
+          <text x={256} y={18} fill="#a6e22e" fontSize="11" fontWeight="bold" fontFamily="monospace">
+            Output ({O}×{O})
+          </text>
+          {Array.from({ length: O }).map((_, r) =>
+            Array.from({ length: O }).map((__, c) => (
+              <rect
+                key={`out-${r}-${c}`}
+                x={256 + c * (cellOut + 2)}
+                y={28 + r * (cellOut + 2)}
+                width={cellOut}
+                height={cellOut}
+                rx={3}
+                fill={r === 0 && c === 0 ? 'rgba(166,226,46,0.55)' : 'rgba(166,226,46,0.18)'}
+                stroke="#a6e22e"
+                strokeWidth={r === 0 && c === 0 ? 1.5 : 0.9}
+              />
+            )),
+          )}
+        </svg>
+      </div>
+    );
+  }
+
+  // 7. Law of Large Numbers (Coin Toss Convergence + ±SE Band)
+  const p = llnP;
+  const nMax = llnNMax;
+  const points = llnPoints;
 
   const toX = (n: number) => 44 + (n / nMax) * 376;
   const toY = (v: number) => 205 - Math.max(0, Math.min(1, v)) * 175;

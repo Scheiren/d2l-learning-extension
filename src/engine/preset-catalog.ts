@@ -1,5 +1,6 @@
 import type { SelectionBundle, TensorOpKind } from '../types/selection';
 import type { VisualSpec } from '../types/visual-spec';
+import { matchDeepLearningPreset } from './dl-presets';
 
 const MK = {
   green: '#a6e22e',
@@ -11,6 +12,12 @@ const MK = {
 };
 
 export function matchD2LTopicPreset(bundle: SelectionBundle): VisualSpec | null {
+  // Check specific Deep Learning architecture/optimization presets (Ch 5-12) first so
+  // their formulas (which naturally reuse softmax, norms, dot-products, memory) are never
+  // hijacked by Chapter 1-3 primitive matchers.
+  const dlPreset = matchDeepLearningPreset(bundle);
+  if (dlPreset) return dlPreset;
+
   const titleText = `${bundle.sectionTitle} ${bundle.pageTitle}`.toLowerCase();
   const formulaTex = bundle.formulas.map((f) => f.rawLatex).join(' ').toLowerCase();
   const allText = `${titleText} ${formulaTex}`;
@@ -262,10 +269,11 @@ export function matchD2LTopicPreset(bundle: SelectionBundle): VisualSpec | null 
 
   // 4. Softmax, Calibration Temperature & Cross-Entropy (Chapter 3.1)
   if (
-    /\b(softmax|cross-?entropy|calibration|temperature|class labels|linear scores)\b/.test(
+    !/\b(attention|transformer)\b/.test(titleText) &&
+    (/\b(softmax|cross-?entropy|calibration|temperature|class labels|linear scores)\b/.test(
       titleText,
     ) ||
-    /\\mathrm\{softmax\}|\\text\{softmax\}/.test(formulaTex)
+      /\\mathrm\{softmax\}|\\text\{softmax\}/.test(formulaTex))
   ) {
     return {
       archetype: 'probability-bayes',
@@ -364,10 +372,11 @@ export function matchD2LTopicPreset(bundle: SelectionBundle): VisualSpec | null 
 
   // 5. Vector Geometry: Dot Product, Cosine Angle, Lp Norms, Eigenvectors (Chapter 1.3.3 - 1.3.5)
   if (
-    /\b(norms?|euclidean length|frobenius|dot products?|angles?|cosine|eigenvectors?|eigenvalues?)\b/.test(
-      titleText,
-    ) ||
-    /\\\|[^|]+\\\|_/.test(formulaTex) ||
+    (!/\b(attention|transformer)\b/.test(titleText) &&
+      /\b(norms?|euclidean length|frobenius|dot products?|angles?|cosine|eigenvectors?|eigenvalues?)\b/.test(
+        titleText,
+      )) ||
+    (/\\\|[^|]+\\\|_/.test(formulaTex) && !/\\sum|\\frac\{1\}\{n\}|\\lambda/.test(formulaTex)) ||
     /\\cos\s*\\theta/.test(formulaTex)
   ) {
     const vecMode = /\b(eigenvectors?|eigenvalues?)\b/.test(titleText)
@@ -686,9 +695,10 @@ export function matchD2LTopicPreset(bundle: SelectionBundle): VisualSpec | null 
 
   // 8. Gradient Descent, Learning Rate & Linear Regression Squared Loss (1.4.2.3, 2.1.1.3, 2.1.2.3-4)
   if (
-    /\b(steepest descent|gradient descent|minibatch|learning rate|squared loss|linear regression|normal equations|minimizing the loss)\b/.test(
-      titleText,
-    ) ||
+    (!/\b(schedul|cosine annealing|warmup)/.test(titleText) &&
+      /\b(steepest descent|gradient descent|minibatch|learning rate|squared loss|linear regression|normal equations|minimizing the loss)\b/.test(
+        titleText,
+      )) ||
     /\\sum_\{i=1\}\^n\s*\\frac\{1\}\{2\}/.test(formulaTex)
   ) {
     return {
@@ -1016,6 +1026,9 @@ export function matchD2LTopicPreset(bundle: SelectionBundle): VisualSpec | null 
   // 12. Structural Tensor & Matrix Operations (ZERO FAKE PLOT! Only Diagram + Table!)
   if (
     op ||
+    !/\b(lstm|long short-?term|gru|attention|transformer|dropout|convolutions?|conv2d|resnet|residual|batch norm|layer norm|rnn|bptt|pooling|weight decay|positional encoding|learning rate|momentum|adam|entropy|huber)\b/.test(
+      titleText,
+    ) &&
     /\b(broadcast|reshap|slic|indexing|writing elements|concatenation|reductions?|keepdims|reduced axis|memory|in-place|allocation|conversion|transpose|matrix-?vector|matrix-?matrix|hadamard|elementwise|tensor creation|shape|initial values|scalars|vectors|matrices|higher-order tensors)\b/.test(
       titleText,
     )

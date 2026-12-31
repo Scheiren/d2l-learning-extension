@@ -19,6 +19,21 @@ interface PlotViewProps {
 }
 
 export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) => {
+  if (!plot) return null;
+  if (plot.kind === 'vector-2d') {
+    return <VectorNormCanvas plot={plot} paramValues={paramValues} lang={lang} />;
+  }
+  if (plot.kind === 'bar-interactive') {
+    return <ProbabilityBarPlot plot={plot} paramValues={paramValues} lang={lang} />;
+  }
+  return <PlotCanvasInner plot={plot} paramValues={paramValues} lang={lang} />;
+};
+
+const PlotCanvasInner: React.FC<{
+  plot: PlotSpec;
+  paramValues: Record<string, number>;
+  lang: LanguageCode;
+}> = ({ plot, paramValues, lang }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const [showDeriv, setShowDeriv] = useState(true);
   const [showTangent, setShowTangent] = useState(true);
@@ -27,16 +42,6 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
   const [zoomFactor, setZoomFactor] = useState(1);
   const [yaw, setYaw] = useState(0.68);
   const [pitch, setPitch] = useState(0.52);
-
-  if (!plot) return null;
-
-  if (plot.kind === 'vector-2d') {
-    return <VectorNormCanvas plot={plot} paramValues={paramValues} lang={lang} />;
-  }
-
-  if (plot.kind === 'bar-interactive') {
-    return <ProbabilityBarPlot plot={plot} paramValues={paramValues} lang={lang} />;
-  }
 
   const downloadSvg = () => {
     const svg = svgRef.current;
@@ -51,23 +56,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
     URL.revokeObjectURL(url);
   };
 
-  if (plot.kind === 'surface-3d' && plot.yVar) {
-    return (
-      <Surface3DAndContour
-        plot={plot}
-        paramValues={paramValues}
-        yaw={yaw}
-        pitch={pitch}
-        onRotate={(dyaw, dpitch) => {
-          setYaw((y) => y + dyaw);
-          setPitch((p) => Math.max(0.18, Math.min(1.3, p + dpitch)));
-        }}
-        svgRef={svgRef}
-        onExportSvg={downloadSvg}
-        lang={lang}
-      />
-    );
-  }
+  const is3D = Boolean(plot.kind === 'surface-3d' && plot.yVar);
 
   const width = 440;
   const height = 290;
@@ -78,6 +67,15 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
   const xDomain: [number, number] = [xCenter - xHalf, xCenter + xHalf];
 
   const computed = useMemo(() => {
+    if (is3D) {
+      return {
+        curves: [],
+        yDomain: [-2, 2] as [number, number],
+        tangent: null,
+        secant: null,
+        sgd: null,
+      };
+    }
     const samples = 220;
     const xs = Array.from(
       { length: samples },
@@ -215,7 +213,25 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
     }
 
     return { curves, yDomain: [minY, maxY] as [number, number], tangent, secant, sgd };
-  }, [plot, paramValues, showDeriv, showTangent, xDomain[0], xDomain[1]]);
+  }, [is3D, plot, paramValues, showDeriv, showTangent, xDomain[0], xDomain[1]]);
+
+  if (is3D) {
+    return (
+      <Surface3DAndContour
+        plot={plot}
+        paramValues={paramValues}
+        yaw={yaw}
+        pitch={pitch}
+        onRotate={(dyaw, dpitch) => {
+          setYaw((y) => y + dyaw);
+          setPitch((p) => Math.max(0.18, Math.min(1.3, p + dpitch)));
+        }}
+        svgRef={svgRef}
+        onExportSvg={downloadSvg}
+        lang={lang}
+      />
+    );
+  }
 
   const xScale = d3
     .scaleLinear()

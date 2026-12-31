@@ -17,14 +17,14 @@
 | :---: | :---: |
 | ![Monokai Dark Mode trên ndarray.html](docs/screenshots/live-ndarray-monokai.png) | ![Gom nhóm công thức trên calculus.html](docs/screenshots/live-calculus-group-selection.png) |
 
-### 2. Visual Learning Studio (`v1.0.2` — Zero-Fake-Plot & Clarity v2)
+### 2. Visual Learning Studio (`v1.0.3` — Toàn bộ Chương 1–12 Offline `<50ms`, không cần bấm AI)
 | Đồ thị 2D, Đạo hàm & Tiếp tuyến động | Chuẩn $\ell_p$ & Vector 2D (`linear-algebra.html`) | Softmax & Xác suất (`softmax-regression.html`) | Lưới Tensor 10 phép toán (`ndarray.html`) |
 | :---: | :---: | :---: | :---: |
 | ![PlotView](docs/screenshots/live-studio-plot.png) | ![VectorNorm](docs/screenshots/live-studio-vector-norm.png) | ![SoftmaxBars](docs/screenshots/live-studio-softmax-bars.png) | ![TensorGrid](docs/screenshots/live-studio-tensor-broadcast.png) |
 
-| Bảng giá trị sống & Giải phẫu Ký hiệu | Đồ thị Autograd (`Forward / Backward / detach()`) |
-| :---: | :---: |
-| ![TableView](docs/screenshots/live-studio-table.png) | ![CompGraph](docs/screenshots/live-studio-compgraph.png) |
+| Scaled Dot-Product Attention (`d_k`) | Tích chập 2D (`Conv2D` Padding & Stride) | Đồ thị Autograd (`Forward / Backward / detach()`) |
+| :---: | :---: | :---: |
+| ![Attention](docs/screenshots/live-studio-attention.png) | ![Conv2D](docs/screenshots/live-studio-conv2d.png) | ![CompGraph](docs/screenshots/live-studio-compgraph.png) |
 
 ---
 
@@ -44,9 +44,9 @@
   - **Bảng biểu & Giải phẫu Ký hiệu:** Bảng giá trị sống (cho phép nhập thêm điểm kiểm chứng & copy Markdown), Từ điển Ký hiệu & Tensor Shape (tự động mở mặc định cho mục không có đồ thị số), Bảng đối chiếu.
   - **Hình vẽ 10 phép toán Tensor/Pandas & Autograd `detach()`:** Lưới **Tensor & Pandas** (`Broadcasting`, `Reshape`, `Slice`, `Concat`, `Reduce/keepdims`, `Transpose`, `MatMul`, `In-Place id(Z)`, `DataFrame NaN/One-Hot`, `Create`) với thanh quy tắc 3 bước & mũi tên nguồn gốc SVG; **Đồ thị tính toán Reverse-Mode Autograd** có bộ lọc `All / Forward / Backward`, công tắc ngắt gradient **`detach()`**, và thanh giải phẫu Chain Rule; cùng **Sơ đồ Mermaid**.
 - **🌐 Song ngữ `VI / EN` tức thì:** Nút chuyển đổi `VI | EN` ngay trên thanh tiêu đề Popup & SidePanel.
-- **⚡ Hybrid Engine (Offline `<50ms` + AI Bấm tay Tiết kiệm Quota):**
-  - **Mặc định Offline 100%:** Phân tích LaTeX AST không dùng `eval()` (tuân thủ tuyệt đối MV3 CSP), không cần API key hay Internet vẫn vẽ 16 mẫu chủ đề D2L tức thì.
-  - **AI nâng cao (BYOK — kích hoạt thủ công):** Hỗ trợ **Gemini API (Free Tier)** và **Local Ollama** (tự động quét model qua `/api/tags`), chỉ gọi khi bạn chủ động bấm **`Phân tích sâu AI`** để tiết kiệm tối đa quota.
+- **⚡ Hybrid Engine (Offline Toàn diện Chương 1–12 `<50ms` + AI Tuỳ chọn / Tự động):**
+  - **Mặc định Offline 100% không cần bấm AI:** 28 mẫu chủ đề D2L từ Chương 1 đến Chương 12 (Tensor, Linear Algebra, Calculus, Probability, Softmax, Weight Decay, Xavier, Dropout, Conv2D, Pooling, BatchNorm, ResNet, RNN/BPTT Clipping, LSTM/GRU, Scaled Dot-Product Attention, Positional Encoding, Warmup+Cosine LR, Momentum/Adam, Entropy/KL, Huber) + bộ **Chiếu Ký hiệu Tự động** (tự biên dịch tích vô hướng $\mathbf{w}^\top\mathbf{x}$, chuẩn $\|\mathbf{w}\|_2^2$, tổng $\sum$, hàm phân nhánh `\begin{cases}`).
+  - **AI nâng cao (BYOK — Gemini Free Tier & Local Ollama):** Giữ nút thủ công **`Phân tích sâu AI`** để tiết kiệm quota, đồng thời có thêm công tắc tuỳ chọn **`Tự động gọi AI khi gặp công thức lạ`** (lý tưởng khi dùng Local Ollama miễn phí).
 - **📌 Ghim vào bài & Lưu sổ tay:** Ghim thẻ minh hoạ trực tiếp xuống dưới mục bài học (cô lập Shadow DOM) và lưu vào Sổ tay học tập (IndexedDB).
 
 ---
@@ -125,14 +125,14 @@ Mở SidePanel (`Alt+V`) → bấm nút **`🤖 AI`**:
 │   ├── i18n/                    # Bilingual VI / EN dictionary
 │   └── storage/                 # Typed chrome.storage.local & IndexedDB notebook store
 └── tests/
-    ├── unit/                    # 13 Vitest suites (33 unit & React UI integration tests)
-    └── e2e/                     # Automated Chromium MV3 & live multi-chapter d2l.ai verification scripts
+    ├── unit/                    # 14 Vitest suites (35 unit & React UI integration tests)
+    └── e2e/                     # Automated Chromium MV3, AI proxy & 9-chapter live d2l.ai verification
 ```
 
 ```bash
 npm run compile    # Kiểm tra TypeScript strict
-npm run test:unit  # Chạy 33 unit & React UI integration tests
-npm run test:e2e   # Chạy kiểm thử E2E trên Chromium MV3 thật
+npm run test:unit  # Chạy 35 unit & React UI integration tests
+npm run test:e2e   # Chạy kiểm thử E2E trên Chromium MV3 thật + AI Proxy
 npm run build      # Build bản production tại .output/chrome-mv3
 npm run zip        # Đóng gói file .zip sẵn sàng phát hành
 ```

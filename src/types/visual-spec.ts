@@ -69,7 +69,15 @@ export const SecantConfigSchema = z.object({
 });
 
 export const BarChartModeSchema = z.object({
-  mode: z.enum(['softmax-simplex', 'bayes-diagnostic', 'dtype-bits', 'coin-lln']),
+  mode: z.enum([
+    'softmax-simplex',
+    'bayes-diagnostic',
+    'dtype-bits',
+    'coin-lln',
+    'attention-weights',
+    'dropout-mask',
+    'conv2d-output',
+  ]),
 });
 
 export const PlotSpecSchema = z.object({
