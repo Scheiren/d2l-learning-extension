@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import studioCss from '../../src/styles/studio.css?inline';
 import {
+  isNonVisualSectionTitle,
   scrapeFormulaGroupBundle,
   scrapeSingleFormulaBundle,
   scrapeTopicSectionBundle,
@@ -50,7 +51,11 @@ export default defineContentScript({
       );
       headings.forEach((h) => {
         let chip = h.querySelector<HTMLButtonElement>('.d2l-mk-topic-chip');
-        if (!badgesEnabled) {
+        const headingClone = h.cloneNode(true) as HTMLElement;
+        headingClone.querySelectorAll('.d2l-mk-topic-chip').forEach((n) => n.remove());
+        const cleanTitle = (headingClone.textContent ?? '').trim();
+
+        if (!badgesEnabled || isNonVisualSectionTitle(cleanTitle)) {
           chip?.remove();
           return;
         }

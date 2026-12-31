@@ -9,6 +9,8 @@ import {
 } from '../../engine/math-ast';
 import { t } from '../../i18n/messages';
 import { KaTeXMath } from '../common/KaTeXMath';
+import { VectorNormCanvas } from '../plots/VectorNormCanvas';
+import { ProbabilityBarPlot } from '../plots/ProbabilityBarPlot';
 
 interface PlotViewProps {
   plot?: PlotSpec;
@@ -27,6 +29,14 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
   const [pitch, setPitch] = useState(0.52);
 
   if (!plot) return null;
+
+  if (plot.kind === 'vector-2d') {
+    return <VectorNormCanvas plot={plot} paramValues={paramValues} lang={lang} />;
+  }
+
+  if (plot.kind === 'bar-interactive') {
+    return <ProbabilityBarPlot plot={plot} paramValues={paramValues} lang={lang} />;
+  }
 
   const downloadSvg = () => {
     const svg = svgRef.current;
@@ -60,8 +70,8 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
   }
 
   const width = 440;
-  const height = 275;
-  const pad = { top: 18, right: 18, bottom: 32, left: 44 };
+  const height = 290;
+  const pad = { top: 22, right: 20, bottom: 42, left: 50 };
 
   const xCenter = 0.5 * (plot.xDomain[0] + plot.xDomain[1]);
   const xHalf = 0.5 * (plot.xDomain[1] - plot.xDomain[0]) * zoomFactor;
@@ -104,7 +114,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
       maxY += margin;
     }
 
-    // Live Tangent Line at probeVar (e.g. w_0 or x_0)
+    // Live Tangent Line
     let tangent: {
       x0: number;
       y0: number;
@@ -125,7 +135,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
           2e-4;
 
       if (Number.isFinite(y0) && Number.isFinite(slope)) {
-        const span = 0.35 * (xDomain[1] - xDomain[0]);
+        const span = 0.38 * (xDomain[1] - xDomain[0]);
         const lx1 = x0 - span;
         const lx2 = x0 + span;
         tangent = {
@@ -138,7 +148,73 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
       }
     }
 
-    return { curves, yDomain: [minY, maxY] as [number, number], tangent };
+    // Secant-to-Tangent Limit Overlay (secant-limit mode)
+    let secant: {
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
+      secantSlope: number;
+      tangentPred: number;
+      errorGap: number;
+    } | null = null;
+    if (plot.kind === 'secant-limit' && plot.secantConfig && primary) {
+      const x0 = paramValues[plot.secantConfig.x0Param] ?? 1.0;
+      const h = paramValues[plot.secantConfig.hParam] ?? 0.8;
+      const y0 = primary.fn({ ...paramValues, [plot.xVar]: x0 });
+      const x1 = x0 + h;
+      const y1 = primary.fn({ ...paramValues, [plot.xVar]: x1 });
+      const secantSlope = (y1 - y0) / h;
+      const tangentPred = tangent ? y0 + tangent.slope * h : y1;
+      if (Number.isFinite(y0) && Number.isFinite(y1)) {
+        secant = {
+          x0,
+          y0,
+          x1,
+          y1,
+          secantSlope,
+          tangentPred,
+          errorGap: Math.abs(y1 - tangentPred),
+        };
+      }
+    }
+
+    // SGD Step-by-Step Trajectory (sgd-trajectory mode)
+    let sgd: {
+      points: Array<{ step: number; x: number; y: number }>;
+      status: 'converging' | 'oscillating' | 'diverging';
+    } | null = null;
+    if (plot.kind === 'sgd-trajectory' && plot.sgdConfig && primary) {
+      const dExpr = computeSymbolicDerivative(plot.sgdConfig.lossExpr, plot.sgdConfig.varName);
+      const df = dExpr ? compileSafeMathEvaluator(dExpr) : null;
+      const eta = paramValues[plot.sgdConfig.lrParam] ?? 0.12;
+      let curW = paramValues[plot.sgdConfig.startParam] ?? 2.2;
+      const pts: Array<{ step: number; x: number; y: number }> = [];
+      let signFlips = 0;
+      let prevDelta = 0;
+
+      for (let s = 0; s <= plot.sgdConfig.steps; s++) {
+        const y = primary.fn({ ...paramValues, [plot.xVar]: curW });
+        pts.push({ step: s, x: curW, y });
+        const grad = df ? df({ ...paramValues, [plot.xVar]: curW }) : 0;
+        const delta = -eta * grad;
+        if (s > 0 && delta * prevDelta < 0) signFlips++;
+        prevDelta = delta;
+        curW = curW + delta;
+        if (!Number.isFinite(curW) || Math.abs(curW) > 15) break;
+      }
+      const firstY = pts[0]?.y ?? 0;
+      const lastY = pts[pts.length - 1]?.y ?? 0;
+      const status =
+        lastY > firstY * 1.15 || pts.length < plot.sgdConfig.steps
+          ? 'diverging'
+          : signFlips >= 2
+            ? 'oscillating'
+            : 'converging';
+      sgd = { points: pts, status };
+    }
+
+    return { curves, yDomain: [minY, maxY] as [number, number], tangent, secant, sgd };
   }, [plot, paramValues, showDeriv, showTangent, xDomain[0], xDomain[1]]);
 
   const xScale = d3
@@ -158,6 +234,11 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
 
   const xTicks = xScale.ticks(7);
   const yTicks = yScale.ticks(6);
+
+  const xAxisTitle =
+    (lang === 'vi' ? plot.xLabelVi : plot.xLabelEn) ?? plot.xVar;
+  const yAxisTitle =
+    (lang === 'vi' ? plot.yLabelVi : plot.yLabelEn) ?? 'f(x)';
 
   return (
     <div className="mk-card">
@@ -197,6 +278,33 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
             >
               {t(lang, 'showCritical')}
             </button>
+          )}
+          {computed.sgd && (
+            <span
+              className="mk-badge"
+              style={{
+                color:
+                  computed.sgd.status === 'diverging'
+                    ? '#f92672'
+                    : computed.sgd.status === 'oscillating'
+                      ? '#fd971f'
+                      : '#a6e22e',
+                borderColor: 'currentColor',
+                background: 'rgba(255,255,255,0.04)',
+              }}
+            >
+              {computed.sgd.status === 'diverging'
+                ? lang === 'vi'
+                  ? '⚠ Phân kỳ (η quá lớn!)'
+                  : '⚠ Diverging (η too large!)'
+                : computed.sgd.status === 'oscillating'
+                  ? lang === 'vi'
+                    ? '⚡ Dao động qua đáy'
+                    : '⚡ Oscillating across minimum'
+                  : lang === 'vi'
+                    ? '✓ Hội tụ êm về đáy'
+                    : '✓ Smoothly converging'}
+            </span>
           )}
         </div>
 
@@ -261,7 +369,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
             />
           </clipPath>
           <filter id="mk-curve-glow" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feGaussianBlur stdDeviation="2.0" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -316,20 +424,29 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
           </g>
         ))}
 
-        {/* Axis variable label */}
+        {/* Clear Semantic Axis Titles */}
         <text
-          x={width - pad.right}
-          y={height - 5}
+          x={0.5 * (pad.left + width - pad.right)}
+          y={height - 6}
           fill="#66d9ef"
-          fontSize="11"
+          fontSize="10.5"
           fontWeight="bold"
-          textAnchor="end"
-          fontFamily="monospace"
+          textAnchor="middle"
+          fontFamily="Inter, Segoe UI, sans-serif"
         >
-          {plot.xVar}
+          {xAxisTitle}
+        </text>
+        <text
+          x={pad.left + 4}
+          y={13}
+          fill="#a6e22e"
+          fontSize="10.5"
+          fontWeight="bold"
+          fontFamily="Inter, Segoe UI, sans-serif"
+        >
+          ↑ {yAxisTitle}
         </text>
 
-        {/* Clipped curves, tangent, critical points */}
         <g clipPath="url(#d2l-plot-clip)">
           {computed.curves.map((c) => (
             <path
@@ -343,6 +460,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
             />
           ))}
 
+          {/* Tangent Line */}
           {computed.tangent && (
             <g>
               <line
@@ -351,20 +469,105 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
                 x2={xScale(computed.tangent.p2[0])}
                 y2={yScale(computed.tangent.p2[1])}
                 stroke="#66d9ef"
-                strokeWidth="1.8"
+                strokeWidth="1.9"
                 strokeDasharray="4 3"
               />
               <circle
                 cx={xScale(computed.tangent.x0)}
                 cy={yScale(computed.tangent.y0)}
-                r={4.8}
+                r={5}
                 fill="#66d9ef"
-                stroke="#1e1f1c"
+                stroke="#181915"
                 strokeWidth={1.5}
               />
             </g>
           )}
 
+          {/* Secant Line & Error Gap (secant-limit mode) */}
+          {computed.secant && (
+            <g>
+              <line
+                x1={xScale(computed.secant.x0)}
+                y1={yScale(computed.secant.y0)}
+                x2={xScale(computed.secant.x1)}
+                y2={yScale(computed.secant.y1)}
+                stroke="#fd971f"
+                strokeWidth={2.4}
+              />
+              {/* Vertical quadratic error gap Δ at x0 + h */}
+              <line
+                x1={xScale(computed.secant.x1)}
+                y1={yScale(computed.secant.y1)}
+                x2={xScale(computed.secant.x1)}
+                y2={yScale(computed.secant.tangentPred)}
+                stroke="#f92672"
+                strokeWidth={3}
+              />
+              <circle
+                cx={xScale(computed.secant.x1)}
+                cy={yScale(computed.secant.y1)}
+                r={5}
+                fill="#fd971f"
+                stroke="#181915"
+                strokeWidth={1.5}
+              />
+              <text
+                x={xScale(computed.secant.x1) + 7}
+                y={yScale(0.5 * (computed.secant.y1 + computed.secant.tangentPred))}
+                fill="#f92672"
+                fontSize="10"
+                fontFamily="monospace"
+                fontWeight="bold"
+              >
+                Δ={computed.secant.errorGap.toFixed(2)}
+              </text>
+            </g>
+          )}
+
+          {/* SGD Step Trajectory */}
+          {computed.sgd && (
+            <g>
+              {computed.sgd.points.map((pt, idx) => {
+                const next = computed.sgd!.points[idx + 1];
+                return (
+                  <g key={`sgd-${idx}`}>
+                    {next && (
+                      <line
+                        x1={xScale(pt.x)}
+                        y1={yScale(pt.y)}
+                        x2={xScale(next.x)}
+                        y2={yScale(next.y)}
+                        stroke="#f92672"
+                        strokeWidth={2}
+                        strokeDasharray="3 2"
+                      />
+                    )}
+                    <circle
+                      cx={xScale(pt.x)}
+                      cy={yScale(pt.y)}
+                      r={idx === 0 ? 5.5 : 4}
+                      fill={idx === 0 ? '#e6db74' : '#f92672'}
+                      stroke="#181915"
+                      strokeWidth={1.3}
+                    />
+                    {idx <= 3 && (
+                      <text
+                        x={xScale(pt.x) + 6}
+                        y={yScale(pt.y) - 6}
+                        fill="#e6db74"
+                        fontSize="9.5"
+                        fontFamily="monospace"
+                      >
+                        t={idx}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* Critical Points */}
           {showCritical &&
             plot.criticalPoints?.map((cp, idx) => (
               <g key={`cp-${idx}`}>
@@ -373,7 +576,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
                   cy={yScale(cp.y)}
                   r={5}
                   fill="#e6db74"
-                  stroke="#1e1f1c"
+                  stroke="#181915"
                   strokeWidth={1.5}
                 />
                 <text
@@ -410,7 +613,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
                     cy={yScale(hy)}
                     r={4}
                     fill={c.spec.color}
-                    stroke="#1e1f1c"
+                    stroke="#181915"
                   />
                 );
               })}
@@ -421,12 +624,38 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
 
       {/* Live readout & Legend */}
       <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
+        {computed.secant && computed.tangent && (
+          <div
+            className="mk-mono"
+            style={{
+              fontSize: 11.2,
+              background: 'var(--mk-bg-input)',
+              padding: '5px 8px',
+              borderRadius: 6,
+              border: '1px solid rgba(253,151,31,0.35)',
+              color: '#fd971f',
+            }}
+          >
+            {lang === 'vi' ? 'Độ dốc cát tuyến' : 'Secant slope'} ={' '}
+            {computed.secant.secantSlope.toFixed(3)} vs{' '}
+            <span style={{ color: '#66d9ef' }}>
+              {lang === 'vi' ? 'Tiếp tuyến' : 'Tangent'} ={' '}
+              {computed.tangent.slope.toFixed(3)}
+            </span>{' '}
+            |{' '}
+            <span style={{ color: '#f92672' }}>
+              {lang === 'vi' ? 'Sai số bậc hai' : 'Error gap'} Δ ={' '}
+              {computed.secant.errorGap.toFixed(3)}
+            </span>
+          </div>
+        )}
+
         {hoverX !== null && (
           <div
             className="mk-mono"
             style={{
               fontSize: 11.5,
-              background: '#1b1c18',
+              background: 'var(--mk-bg-input)',
               padding: '4px 8px',
               borderRadius: 6,
               border: '1px solid rgba(230,219,116,0.3)',
@@ -441,14 +670,6 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
           </div>
         )}
 
-        {computed.tangent && (
-          <div className="mk-mono" style={{ fontSize: 11, color: '#66d9ef' }}>
-            ⌖ {plot.probeVar} = {computed.tangent.x0.toFixed(2)} → f ={' '}
-            {computed.tangent.y0.toFixed(3)}, slope ∂f/∂{plot.xVar} ={' '}
-            {computed.tangent.slope.toFixed(3)}
-          </div>
-        )}
-
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {computed.curves.map((c) => (
             <div
@@ -458,7 +679,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
                 alignItems: 'center',
                 gap: 6,
                 fontSize: 11.5,
-                background: '#1b1c18',
+                background: 'var(--mk-bg-input)',
                 padding: '3px 8px',
                 borderRadius: 6,
               }}
@@ -482,7 +703,7 @@ export const PlotView: React.FC<PlotViewProps> = ({ plot, paramValues, lang }) =
 };
 
 // ============================================================================
-// Interactive 3D Isometric Wireframe Surface + 2D Contour Mode
+// Interactive 3D Isometric Surface
 // ============================================================================
 const Surface3DAndContour: React.FC<{
   plot: PlotSpec;
@@ -539,13 +760,7 @@ const Surface3DAndContour: React.FC<{
       return [220 + rx * 115, 148 + sy * 95, ry];
     };
 
-    const quads: Array<{
-      key: string;
-      pts: string;
-      depth: number;
-      ratio: number;
-    }> = [];
-
+    const quads: Array<{ key: string; pts: string; depth: number; ratio: number }> = [];
     for (let i = 0; i < N - 1; i++) {
       for (let j = 0; j < N - 1; j++) {
         const p00 = project(grid[i][j]);
@@ -554,10 +769,7 @@ const Surface3DAndContour: React.FC<{
         const p01 = project(grid[i][j + 1]);
         const avgZ =
           0.25 *
-          (grid[i][j].z +
-            grid[i + 1][j].z +
-            grid[i + 1][j + 1].z +
-            grid[i][j + 1].z);
+          (grid[i][j].z + grid[i + 1][j].z + grid[i + 1][j + 1].z + grid[i][j + 1].z);
         quads.push({
           key: `q-${i}-${j}`,
           pts: `${p00[0]},${p00[1]} ${p10[0]},${p10[1]} ${p11[0]},${p11[1]} ${p01[0]},${p01[1]}`,
@@ -566,7 +778,6 @@ const Surface3DAndContour: React.FC<{
         });
       }
     }
-
     quads.sort((a, b) => a.depth - b.depth);
     return quads;
   }, [plot, paramValues, yaw, pitch, fn]);
@@ -588,21 +799,17 @@ const Surface3DAndContour: React.FC<{
         <button
           type="button"
           className="mk-btn"
-          style={{ padding: '2px 8px', fontSize: 11 }}
+          style={{ padding: '4px 8px', fontSize: 11 }}
           onClick={onExportSvg}
         >
-          ⬇ {t(lang, 'exportSvg')}
+          <Download size={12} />
+          <span>{t(lang, 'exportSvg')}</span>
         </button>
       </div>
       <svg
         ref={svgRef}
         viewBox="0 0 440 285"
-        style={{
-          width: '100%',
-          background: '#1e1f1c',
-          borderRadius: 8,
-          cursor: 'grab',
-        }}
+        style={{ width: '100%', background: '#181915', borderRadius: 9, cursor: 'grab' }}
         onMouseDown={(e) => {
           dragRef.current = { x: e.clientX, y: e.clientY };
         }}
@@ -626,7 +833,7 @@ const Surface3DAndContour: React.FC<{
             points={q.pts}
             fill={colorInterp(q.ratio)}
             fillOpacity={0.82}
-            stroke="rgba(30,31,28,0.55)"
+            stroke="rgba(24,25,21,0.55)"
             strokeWidth={0.6}
           />
         ))}

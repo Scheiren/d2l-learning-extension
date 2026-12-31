@@ -12,6 +12,15 @@ export function parsePythonTensorSnippet(code: string): DetectedTensorOp | undef
   const text = code.trim();
   if (!text) return undefined;
 
+  // Quick Pandas / DataFrame detection
+  if (/\b(pd\.read_csv|pd\.get_dummies|fillna|isna\(\)|DataFrame)\b/.test(text)) {
+    return {
+      kind: 'dataframe',
+      shapeA: [4, 3],
+      rawCode: text,
+    };
+  }
+
   // Track variable -> tensor shape assignments across lines
   const shapes = new Map<string, number[]>();
   const lines = text
@@ -22,6 +31,66 @@ export function parsePythonTensorSnippet(code: string): DetectedTensorOp | undef
   let lastReshape: DetectedTensorOp | undefined;
 
   for (const line of lines) {
+    // Pattern: In-place memory update: Z[:] = ... or Y += X or before = id(Y)
+    if (/^[A-Za-z_]\w*\[:\]\s*=|before\s*=\s*id\(/.test(line)) {
+      const firstShape = Array.from(shapes.values())[0] ?? [3, 4];
+      return {
+        kind: 'inplace',
+        shapeA: firstShape,
+        shapeB: firstShape,
+        operator: '+',
+        rawCode: text,
+      };
+    }
+
+    // Pattern: Concatenation torch.cat((X, Y), dim=0) / jnp.concatenate / tf.concat
+    const catMatch = line.match(
+      /(?:cat|concat|concatenate)\(\s*[\[(]\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*[\])](?:[^)]*?(?:dim|axis)\s*=\s*(\d+))?/,
+    );
+    if (catMatch) {
+      const sA = shapes.get(catMatch[1]) ?? [2, 3];
+      const sB = shapes.get(catMatch[2]) ?? [2, 3];
+      const axis = catMatch[3] ? Number.parseInt(catMatch[3], 10) : 0;
+      return {
+        kind: 'concat',
+        shapeA: sA,
+        shapeB: sB,
+        axis,
+        rawCode: text,
+      };
+    }
+
+    // Pattern: Reduction along axis (.sum(axis=0, keepdims=True) / .mean(dim=1))
+    const redMatch = line.match(
+      /\b([A-Za-z_]\w*)\.(sum|mean)\(([^)]*)\)/,
+    );
+    if (redMatch) {
+      const sA = shapes.get(redMatch[1]) ?? [3, 4];
+      const args = redMatch[3];
+      const axisM = args.match(/(?:axis|dim)\s*=\s*(\d+)/);
+      const keepdims = /keepdims?\s*=\s*True/i.test(args);
+      return {
+        kind: 'reduce',
+        shapeA: sA,
+        axis: axisM ? Number.parseInt(axisM[1], 10) : 0,
+        keepdims,
+        reduceFn: redMatch[2] as 'sum' | 'mean',
+        rawCode: text,
+      };
+    }
+
+    // Pattern: Matrix transpose A.T
+    const transMatch = line.match(/^([A-Za-z_]\w*)\.T$/);
+    if (transMatch) {
+      const sA = shapes.get(transMatch[1]) ?? [3, 2];
+      return {
+        kind: 'transpose',
+        shapeA: sA,
+        targetShape: sA.length === 2 ? [sA[1], sA[0]] : sA,
+        rawCode: text,
+      };
+    }
+
     // Pattern 1: var = torch.arange(N).reshape((r, c)) or reshape(r, c)
     const chainedMatch = line.match(
       /^([A-Za-z_]\w*)\s*=\s*[\w.]*arange\(\s*(\d+)\s*\)\.reshape\(\s*\(?([\d,\s]+)\)?\s*\)/,
@@ -92,7 +161,19 @@ export function parsePythonTensorSnippet(code: string): DetectedTensorOp | undef
       };
     }
 
-    // Pattern 5: Binary operation a + b (check broadcasting or elementwise)
+    // Pattern 5: torch.mm(A, B) / torch.matmul(A, B) / A @ B
+    const mmMatch = line.match(/(?:torch\.mm|matmul|dot)\(\s*([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*\)/);
+    if (mmMatch) {
+      return {
+        kind: 'matmul',
+        shapeA: shapes.get(mmMatch[1]) ?? [2, 3],
+        shapeB: shapes.get(mmMatch[2]) ?? [3, 2],
+        operator: '@',
+        rawCode: text,
+      };
+    }
+
+    // Pattern 6: Binary operation a + b (check broadcasting or elementwise)
     const binMatch = line.match(
       /^(?:[A-Za-z_]\w*\s*=\s*)?([A-Za-z_]\w*)\s*(\+|-|\*|\/|@)\s*([A-Za-z_]\w*)$/,
     );

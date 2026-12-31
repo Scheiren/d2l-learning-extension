@@ -37,7 +37,7 @@ describe('SidePanel Visual Learning Studio UI Integration', () => {
     // Switch to Tables tab
     fireEvent.click(screen.getByRole('button', { name: /^Bảng biểu$/i }));
     expect(await screen.findByText(/Bảng giá trị sống/i)).toBeDefined();
-    expect(screen.getByText(/Từ điển ký hiệu/i)).toBeDefined();
+    expect(screen.getByText(/Từ điển & Giải phẫu/i)).toBeDefined();
 
     // Switch to Diagrams tab -> renders Computation Graph & Tensor Grid subtabs
     fireEvent.click(screen.getByRole('button', { name: /^Hình vẽ$/i }));
@@ -45,7 +45,7 @@ describe('SidePanel Visual Learning Studio UI Integration', () => {
       await screen.findByRole('button', { name: /Đồ thị tính toán/i }),
     ).toBeDefined();
     fireEvent.click(
-      screen.getByRole('button', { name: /Lưới Tensor & Broadcast/i }),
+      screen.getByRole('button', { name: /Lưới Tensor & Bảng/i }),
     );
     expect(await screen.findByText(/Broadcast \(A ⊕ B\)/i)).toBeDefined();
   });

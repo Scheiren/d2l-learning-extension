@@ -156,18 +156,20 @@ try {
   await sidePanel.getByRole('button', { name: 'EN', exact: true }).click();
   await sidePanel.waitForTimeout(250);
   const enBody = await sidePanel.textContent('body');
-  assert.ok(enBody?.includes('Plots') && enBody?.includes('Tables'), 'Expected EN labels');
-  console.log('✓ Bilingual VI <-> EN switch verified in live Chrome storage');
+  assert.ok(enBody?.includes('Diagrams') && enBody?.includes('Tables'), 'Expected EN labels');
+  // Zero-Fake-Plot Policy: Broadcasting is structural so the Plots tab MUST be hidden!
+  const plotTabCount = await sidePanel.getByRole('button', { name: /^Plots$/i }).count();
+  assert.equal(plotTabCount, 0, 'Expected Plots tab hidden for structural Broadcasting topic');
+  console.log('✓ Bilingual VI <-> EN switch & Zero-Fake-Plot tab hiding verified in live Chrome');
 
-  // Test Plots, Tables, and Mermaid Flowchart under strict MV3 CSP (zero unsafe-eval!)
-  await sidePanel.getByRole('button', { name: /Plots/i }).click();
+  // Test Tables, Tensor Grid & Mermaid Flowchart under strict MV3 CSP (zero unsafe-eval!)
   await sidePanel.getByRole('button', { name: /Tables/i }).click();
   await sidePanel.getByRole('button', { name: /Diagrams/i }).click();
   await sidePanel.getByRole('button', { name: /Concept Flowchart/i }).click();
   await sidePanel.waitForTimeout(500);
   const svgCount = await sidePanel.locator('svg').count();
   assert.ok(svgCount >= 1, 'Expected rendered SVG in DiagramView');
-  console.log('✓ Plots, Live Tables, Tensor Grid & Mermaid Flowchart verified under MV3 CSP');
+  console.log('✓ Live Tables, Tensor Grid & Mermaid Flowchart verified under MV3 CSP');
 
   // Test AI Settings Drawer (Gemini Free Tier + Local Ollama options)
   await sidePanel.getByRole('button', { name: '🤖 AI', exact: true }).click();

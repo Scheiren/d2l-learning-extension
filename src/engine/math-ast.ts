@@ -136,14 +136,23 @@ export function latexToMathJs(texInput: string): string {
   let s = texInput.trim();
   if (!s) return '0';
 
-  // Strip outer delimiters & tags if still present
+  // Reject inherently non-scalar symbolic constructs up front so they route honestly to Symbolic Anatomy instead of broken math
+  if (/\\begin\{(bmatrix|pmatrix|vmatrix|matrix|cases)\}|\\sum|\\prod|\\int|\\lim|\\nabla|\\partial|\\cup|\\cap|\\in\b|\\mid\b|\\to\b|\\rightarrow|\\Longrightarrow/.test(s)) {
+    return '';
+  }
+
   s = s
     .replace(/^\\\[|\\\]$/g, '')
     .replace(/^\\\(|\\\)$/g, '')
     .replace(/\\tag\{[^}]*\}/g, '')
     .replace(/\\left\s*/g, '')
     .replace(/\\right\s*/g, '')
-    .replace(/\\(mathbf|boldsymbol|bm|mathrm|mathit|mathcal)\{([^{}]+)\}/g, ' $2 ')
+    .replace(/\\operatorname\*?\{([^{}]+)\}/g, ' $1 ')
+    .replace(/\\(mathbf|boldsymbol|bm|mathrm|textrm|mathit|mathcal)\{([^{}]+)\}/g, ' $2 ')
+    .replace(/\\hat\{([^{}]+)\}/g, '$1_hat')
+    .replace(/\\tilde\{([^{}]+)\}/g, '$1_tilde')
+    .replace(/\\bar\{([^{}]+)\}/g, '$1_bar')
+    .replace(/([A-Za-z])(?:\^\{\(([A-Za-z0-9]+)\)\}|\^\(([A-Za-z0-9]+)\))/g, '$1_$2$3')
     .replace(/\\text\{(ReLU|relu)\}/g, 'relu')
     .replace(/\\text\{(sigmoid|Sigmoid)\}/g, 'sigmoid')
     .replace(/\\text\{(GELU|gelu)\}/g, 'gelu')
@@ -160,13 +169,9 @@ export function latexToMathJs(texInput: string): string {
     (_, fn: string) => (fn === 'ln' ? 'log' : fn),
   );
 
-  // Replace \cdot, \times
   s = s.replace(/\\(cdot|times)\b/g, ' * ');
-
-  // Subscripts: x_{1} -> x_1, w_0 -> w_0
   s = s.replace(/([A-Za-z])_\{([A-Za-z0-9]+)\}/g, '$1_$2');
 
-  // Powers with braces: x^{2n} -> x^(2n)
   let guard = 0;
   while (s.includes('^{') && guard < 25) {
     guard++;
@@ -179,36 +184,32 @@ export function latexToMathJs(texInput: string): string {
     s = `${s.slice(0, idx)}^${inner}${s.slice(exp.endIdx + 1)}`;
   }
 
-  // Greek letters: \sigma(x) when used as function vs \sigma variable
   s = s.replace(/\\sigma\s*\(/g, 'sigmoid(');
   for (const [texName, asciiName] of Object.entries(GREEK_MAP)) {
     s = s.replace(new RegExp(`\\\\${texName}\\b`, 'g'), ` ${asciiName} `);
   }
 
-  // Strip remaining stray backslashes or braces
+  // If unknown LaTeX commands remain, refuse to fabricate a bogus math expression
+  if (/\\[A-Za-z]+/.test(s)) {
+    return '';
+  }
+
   s = s.replace(/\\[,;!]|\\quad|\\qquad/g, ' ');
   s = s.replace(/[{}]/g, (ch) => (ch === '{' ? '(' : ')'));
 
-  // Handle unparenthesized function calls like exp -x or sin x -> sin(x)
   s = s.replace(
     /\b(sin|cos|tan|sinh|cosh|tanh|exp|log|sqrt)\s+([A-Za-z0-9_]+)\b/g,
     '$1($2)',
   );
 
-  // Normalize whitespace
   s = s.replace(/\s+/g, ' ').trim();
-
-  // Implicit multiplication rules:
-  // 1) Number followed by identifier or '(' : 3w -> 3*w, 2(w-1) -> 2*(w-1), 2 pi -> 2*pi
   s = s.replace(/(\d)\s*([A-Za-z_(])/g, '$1*$2');
-  // 2) ')' followed by identifier, number, or '(' : (w-1)(w+1) -> (w-1)*(w+1), (a)x -> (a)*x
   s = s.replace(/\)\s*([A-Za-z0-9_(])/g, ')*$1');
-  // 3) Identifier followed by '(' when identifier is NOT a known function: w(w-1) -> w*(w-1)
   s = s.replace(/\b([A-Za-z][A-Za-z0-9_]*)\s*\(/g, (full, ident: string) => {
     if (BUILTIN_FUNCS[ident]) return `${ident}(`;
     return `${ident}*(`;
   });
-  // 4) Two space-separated identifiers where neither is an operator: "pi r" -> "pi*r", "X w" -> "X*w"
+
   let prev = '';
   while (prev !== s) {
     prev = s;
@@ -274,7 +275,6 @@ export function evalAstNode(node: MathNode, scope: Record<string, number>): numb
       const vals = fnNode.args.map((a) => evalAstNode(a, scope));
       const impl = BUILTIN_FUNCS[fnName];
       if (impl) return impl(...vals);
-      // Unknown function name treated as multiplication f * (arg) if 1 arg and in scope
       if (fnName in scope && vals.length === 1) return scope[fnName] * vals[0];
       return vals[0] ?? NaN;
     }
@@ -284,6 +284,7 @@ export function evalAstNode(node: MathNode, scope: Record<string, number>): numb
 }
 
 export function tryParseMathAst(expr: string): MathNode | null {
+  if (!expr || !expr.trim()) return null;
   try {
     return parse(expr);
   } catch {
@@ -330,7 +331,7 @@ export function extractFreeVariables(expr: string): string[] {
   return Array.from(vars);
 }
 
-const PREFERRED_AXIS_ORDER = ['x', 'w', 'z', 't', 'x_1', 'w_1', 'p', 'n', 'k', 'r', 'i'];
+const PREFERRED_AXIS_ORDER = ['x', 'w', 'z', 'p', 't', 'x_1', 'w_1', 'n', 'k', 'r', 'i'];
 
 function chooseVariables(
   allVars: string[],
@@ -340,7 +341,6 @@ function chooseVariables(
     return { xVar: 'x', paramVars: [] };
   }
 
-  // Check if LHS explicitly lists arguments, e.g. f(x_1, x_2) or L(w)
   const lhsArgsMatch = lhsHint?.match(/\(([^)]+)\)/);
   if (lhsArgsMatch) {
     const lhsVars = lhsArgsMatch[1]
@@ -357,7 +357,6 @@ function chooseVariables(
     }
   }
 
-  // Check indexed pair (x_1, x_2) or (w_1, w_2)
   if (allVars.includes('x_1') && allVars.includes('x_2')) {
     return {
       xVar: 'x_1',
@@ -411,7 +410,6 @@ function findApproximateCriticalPoints(
     const curD = df({ ...defaultScope, [xVar]: curX });
     if (Number.isFinite(prevD) && Number.isFinite(curD)) {
       if (Math.abs(curD) < 1e-7 || prevD * curD < 0) {
-        // Bisection refinement
         let lo = prevX;
         let hi = curX;
         for (let k = 0; k < 20; k++) {
@@ -449,6 +447,9 @@ function defaultParamMeta(name: string): ParameterSpec {
   if (name === 'sigma') {
     return { name, labelLatex: '\\sigma', defaultValue: 1, min: 0.2, max: 4, step: 0.1 };
   }
+  if (name === 'n') {
+    return { name, labelLatex: 'n', defaultValue: 50, min: 5, max: 500, step: 5 };
+  }
   if (name === 'eta' || name === 'lr') {
     return { name, labelLatex: '\\eta', defaultValue: 0.1, min: 0.01, max: 1, step: 0.01 };
   }
@@ -482,8 +483,8 @@ function buildSymbolDictionary(
   if (yVar) {
     rows.push({
       symbolLatex: yVar,
-      meaningVi: 'Biến độc lập thứ hai tạo bề mặt hàm 2 chiều / contour',
-      meaningEn: 'Second independent axis forming 3D surface / 2D contour',
+      meaningVi: 'Biến độc lập thứ hai tạo bề mặt hàm 2 chiều',
+      meaningEn: 'Second independent axis forming 3D surface',
       shapeOrDomain: 'ℝ',
       codeEquiv: `${yVar} = torch.linspace(-4, 4, 200)`,
     });
@@ -501,91 +502,141 @@ function buildSymbolDictionary(
   return rows;
 }
 
-export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpec {
-  // Check rich D2L topic/tensor preset first if topic mode or tensor op detected without explicit plottable equations
-  const preset = matchD2LTopicPreset(bundle);
-  if (preset && (bundle.mode === 'topic' || bundle.formulas.length === 0)) {
-    return preset;
+function extractSymbolicAnatomyRows(bundle: SelectionBundle): SymbolRow[] {
+  const raw = bundle.formulas.map((f) => f.cleanLatex).join(' ; ');
+  const rows: SymbolRow[] = [];
+
+  if (bundle.formulas.length > 0) {
+    bundle.formulas.slice(0, 4).forEach((f, idx) => {
+      rows.push({
+        symbolLatex: f.cleanLatex.slice(0, 64),
+        meaningVi: `Biểu thức #${idx + 1} trích trực tiếp từ mục "${bundle.sectionTitle}"`,
+        meaningEn: `Expression #${idx + 1} extracted directly from "${bundle.sectionTitle}"`,
+        shapeOrDomain: f.lhs ? `Vế trái: ${f.lhs}` : 'Biểu thức đại số / ma trận',
+        codeEquiv: bundle.codeSnippets[idx]?.split('\n')[0] ?? 'torch.Tensor',
+      });
+    });
   }
 
+  // Detect common D2L mathematical operators in raw LaTeX to give immediate educational clarity
+  const tokenChecks: Array<[RegExp, string, string, string, string, string]> = [
+    [/\\sum/, '\\sum_{i=1}^n', 'Phép cộng dồn qua toàn bộ n phần tử / mẫu dữ liệu', 'Summation across all n elements / samples', 'Scalar / Reduced axis', 'x.sum()'],
+    [/\\mathbb\{E\}/, '\\mathbb{E}[\\cdot]', 'Kỳ vọng toán học (giá trị trung bình theo phân phối xác suất)', 'Expected value (probability-weighted average)', 'ℝ', 'x.mean()'],
+    [/\\nabla/, '\\nabla_{\\mathbf{x}}', 'Vector Gradient gom toàn bộ đạo hàm riêng theo từng tọa độ', 'Gradient vector collecting all partial derivatives', 'Cùng shape với x', 'x.grad'],
+    [/\\top|\^T/, '(\\cdot)^\\top', 'Phép chuyển vị ma trận / vector (đổi hàng ↔ cột)', 'Matrix / vector transpose (swaps rows and cols)', '(m, n) → (n, m)', 'X.T'],
+    [/\\operatorname\*?\{arg/, '\\operatorname{argmin/max}', 'Tìm tham số đầu vào làm hàm đạt cực tiểu/cực đại', 'Returns input argument achieving extremum', 'Chỉ số hoặc Vector w*', 'torch.argmax(x)'],
+  ];
+
+  for (const [re, sym, vi, en, dom, code] of tokenChecks) {
+    if (re.test(raw)) {
+      rows.push({ symbolLatex: sym, meaningVi: vi, meaningEn: en, shapeOrDomain: dom, codeEquiv: code });
+    }
+  }
+
+  if (rows.length === 0) {
+    rows.push({
+      symbolLatex: bundle.sectionTitle.slice(0, 32),
+      meaningVi: `Khái niệm cấu trúc từ mục "${bundle.sectionTitle}"`,
+      meaningEn: `Structural concept from "${bundle.sectionTitle}"`,
+      shapeOrDomain: 'Conceptual / Code Block',
+      codeEquiv: bundle.codeSnippets[0]?.split('\n')[0] ?? 'd2l.ai',
+    });
+  }
+
+  return rows;
+}
+
+export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpec {
+  // 1. Check domain-specific D2L presets FIRST for Topic mode or specialized symbolic formulas (Bayes, Norms, Limits, Softmax, Tensor ops)
+  const preset = matchD2LTopicPreset(bundle);
+  if (
+    preset &&
+    (bundle.mode === 'topic' ||
+      bundle.formulas.length === 0 ||
+      preset.archetype === 'limit-secant' ||
+      preset.archetype === 'vector-geometry-norm' ||
+      preset.archetype === 'probability-bayes')
+  ) {
+    // Allow explicit plottable 1D/2D scalar equations (e.g. L(w) = 3w^2 - 4w + 2 or Var(p_hat) = p(1-p)/n) in single/group mode to plot directly
+    if (bundle.mode === 'topic' || bundle.formulas.length === 0) {
+      return preset;
+    }
+    const firstExpr = latexToMathJs(bundle.formulas[0].computableRhs);
+    if (!firstExpr || !tryParseMathAst(firstExpr)) {
+      return preset;
+    }
+  }
+
+  // 2. Parse plottable scalar / multivariable algebraic equations directly with Zero-Eval AST
   const usable = bundle.formulas
     .map((f) => {
       const expr = latexToMathJs(f.computableRhs);
-      const ast = tryParseMathAst(expr);
+      const ast = expr ? tryParseMathAst(expr) : null;
       return { formula: f, expr, ast };
     })
-    .filter((item) => item.ast !== null);
+    .filter((item) => item.ast !== null && extractFreeVariables(item.expr).length > 0);
 
   if (usable.length === 0) {
     if (preset) return preset;
-    // Fallback structured conceptual spec when expression uses abstract set/summation notation
-    const rawTex = bundle.formulas[0]?.cleanLatex ?? bundle.sectionTitle;
+
+    // 3. ZERO-FAKE-PLOT POLICY: Honest Symbolic Anatomy Mode (NO bogus w * x^2 plot!)
+    const safeTitle = bundle.sectionTitle.replace(/"/g, "'");
+    const hasTensor = Boolean(bundle.detectedTensorOp);
     return {
-      titleVi: `Phân tích Công thức & Chủ đề: ${bundle.sectionTitle}`,
-      titleEn: `Formula & Concept Breakdown: ${bundle.sectionTitle}`,
+      archetype: 'symbolic-identity',
+      availableTabs: ['table', 'diagram'], // Plot tab deliberately omitted — no fake chart!
+      primaryTab: hasTensor ? 'diagram' : 'table',
+      titleVi: `Giải phẫu Biểu thức: ${bundle.sectionTitle}`,
+      titleEn: `Symbolic Breakdown: ${bundle.sectionTitle}`,
       summaryVi:
-        'Biểu thức chứa ký hiệu tổng quát/ma trận. Dưới đây là mô hình tham chiếu, bảng giải nghĩa ký hiệu và sơ đồ luồng tính toán (bạn có thể bấm "Phân tích sâu AI" để sinh mô phỏng chuyên biệt từ Gemini/Ollama).',
+        'Biểu thức hoặc đề mục này mang tính định nghĩa tổng quát / ký hiệu ma trận nên không có đồ thị hàm số 1 biến cố định. Xem bảng giải phẫu từng ký hiệu bên dưới hoặc bấm "Phân tích sâu AI" để sinh mô phỏng riêng.',
       summaryEn:
-        'This expression uses general matrix/summation notation. Explore its structural breakdown below or click "Deep AI Synthesis" for a tailored Gemini/Ollama simulation.',
-      sourceBadge: 'local-engine',
-      parameters: [
-        { name: 'w', labelLatex: 'w', defaultValue: 1, min: -3, max: 3, step: 0.1 },
-      ],
-      plot: {
-        kind: '2d',
-        xVar: 'x',
-        xDomain: [-3, 3],
-        series: [
-          {
-            id: 'ref-curve',
-            label: 'Reference Linear/Quadratic Response',
-            latex: 'w \\cdot x^2',
-            mathExpr: 'w * x^2',
-            color: '#a6e22e',
-          },
-        ],
+        'This formula/topic is a general symbolic or matrix identity without a single fixed scalar curve. Inspect the term-by-term anatomy below or click "Deep AI Synthesis" for a tailored simulation.',
+      clarity: {
+        intuitionVi:
+          'Thay vì ép vẽ một đồ thị không liên quan, Studio bóc tách rõ vai trò từng ký hiệu toán học và liên kết với code PyTorch tương ứng.',
+        intuitionEn:
+          'Instead of fabricating an unrelated curve, the Studio breaks down each mathematical operator and its PyTorch counterpart.',
+        interactiveTipVi:
+          'Xem bảng "Từ điển & Giải phẫu" hoặc bấm nút thủ công "Phân tích sâu AI" (Gemini Free / Local Ollama) khi bạn muốn sinh ví dụ số cụ thể.',
+        interactiveTipEn:
+          'Inspect "Symbols & Anatomy" below or click the manual "Deep AI Synthesis" button for a custom numeric example.',
       },
+      sourceBadge: 'local-engine',
+      parameters: [],
       table: {
-        evalPoints: [-2, -1, -0.5, 0, 0.5, 1, 2],
-        symbols: [
-          {
-            symbolLatex: rawTex.slice(0, 48),
-            meaningVi: `Biểu thức trích xuất từ mục "${bundle.sectionTitle}"`,
-            meaningEn: `Extracted expression from "${bundle.sectionTitle}"`,
-            shapeOrDomain: 'Tensor / Matrix Expression',
-            codeEquiv: bundle.codeSnippets[0]?.split('\n')[0] ?? 'torch.Tensor',
-          },
-        ],
+        evalPoints: [],
+        symbols: extractSymbolicAnatomyRows(bundle),
       },
       diagram: {
-        primaryDiagram: bundle.detectedTensorOp ? 'tensor' : 'mermaid',
+        primaryDiagram: hasTensor ? 'tensor' : 'mermaid',
         tensor: bundle.detectedTensorOp
           ? {
-              operation:
-                bundle.detectedTensorOp.kind === 'concat'
-                  ? 'create'
-                  : bundle.detectedTensorOp.kind,
+              operation: bundle.detectedTensorOp.kind,
               shapeA: bundle.detectedTensorOp.shapeA,
               shapeB: bundle.detectedTensorOp.shapeB,
               targetShape: bundle.detectedTensorOp.targetShape,
               operator: bundle.detectedTensorOp.operator,
               sliceSpec: bundle.detectedTensorOp.sliceSpec,
-              captionVi: 'Mô phỏng trực quan Tensor trích từ code cell trong mục',
-              captionEn: 'Interactive Tensor grid extracted from section code cell',
+              axis: bundle.detectedTensorOp.axis,
+              keepdims: bundle.detectedTensorOp.keepdims,
+              reduceFn: bundle.detectedTensorOp.reduceFn,
+              captionVi: 'Lưới Tensor trích trực tiếp từ đoạn code Python trong mục',
+              captionEn: 'Tensor grid extracted directly from section Python code',
             }
           : undefined,
         mermaid: {
           code: `flowchart LR
-  In["Inputs & Parameters"] --> Expr["${bundle.sectionTitle.replace(/"/g, "'")}"]
-  Expr --> Out["Output Tensor / Loss"]`,
-          captionVi: 'Sơ đồ luồng xử lý khái niệm',
-          captionEn: 'Conceptual dataflow diagram',
+  In["Đầu vào / Biến ký hiệu"] --> Op["${safeTitle.slice(0, 40)}"]
+  Op --> Out["Kết quả / Tensor đầu ra"]`,
+          captionVi: 'Sơ đồ luồng biến đổi khái niệm của biểu thức',
+          captionEn: 'Conceptual transformation flow of the expression',
         },
       },
     };
   }
 
-  // Merge all free variables across selected equations
+  // 4. Genuine 1D / Multi-Curve / 3D Surface Function Synthesis
   const allVars = Array.from(
     new Set(usable.flatMap((u) => extractFreeVariables(u.expr))),
   );
@@ -599,9 +650,9 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
     parameters.push({
       name: probeVar,
       labelLatex: `${xVar}_0`,
-      defaultValue: 1,
-      min: -4,
-      max: 4,
+      defaultValue: xVar === 'p' ? 0.5 : 1,
+      min: xVar === 'p' ? 0.05 : -4,
+      max: xVar === 'p' ? 0.95 : 4,
       step: 0.05,
     });
   }
@@ -619,7 +670,6 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
     color: SERIES_PALETTE[idx % SERIES_PALETTE.length],
   }));
 
-  // When a single 1D formula is selected, automatically add its exact symbolic derivative f'(x)!
   if (!is3D && usable.length === 1) {
     const derivExpr = computeSymbolicDerivative(usable[0].expr, xVar);
     if (derivExpr && tryParseMathAst(derivExpr)) {
@@ -628,19 +678,22 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
         label: `d/d${xVar} [${usable[0].formula.lhs ?? 'f'}] = ${derivExpr}`,
         latex: `\\frac{d}{d${xVar}} = ${derivExpr}`,
         mathExpr: derivExpr,
-        color: '#f92672', // Monokai Pink for gradient/derivative
+        color: '#f92672',
         isDerivative: true,
         dashed: true,
       });
     }
   }
 
-  const xDomain: [number, number] = [-3, 3];
+  const xDomain: [number, number] = xVar === 'p' ? [0.01, 0.99] : [-3, 3];
   const criticalPoints = !is3D
     ? findApproximateCriticalPoints(usable[0].expr, xVar, xDomain, defaultScope)
     : undefined;
 
-  const evalPoints = [-2, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+  const evalPoints =
+    xVar === 'p'
+      ? [0.1, 0.25, 0.5, 0.75, 0.9]
+      : [-2, -1, -0.5, 0, 0.5, 1, 1.5, 2];
   if (criticalPoints && criticalPoints.length > 0) {
     for (const cp of criticalPoints) {
       if (!evalPoints.some((p) => Math.abs(p - cp.x) < 0.05)) {
@@ -660,41 +713,70 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
             rangeOrShape: `f(${xVar}) ∈ ℝ`,
             keyPropertyVi: `Đạo hàm theo ${xVar}: ${dExpr}`,
             keyPropertyEn: `Derivative w.r.t. ${xVar}: ${dExpr}`,
-            dlUsageVi: `Thành phần #${i + 1} trong nhóm so sánh "${bundle.sectionTitle}"`,
-            dlUsageEn: `Formula #${i + 1} in "${bundle.sectionTitle}" comparison group`,
+            dlUsageVi: `Thành phần #${i + 1} trong nhóm "${bundle.sectionTitle}"`,
+            dlUsageEn: `Formula #${i + 1} in "${bundle.sectionTitle}" group`,
           };
         })
       : undefined;
 
+  const primaryLabel = usable[0].formula.lhs ?? `f(${xVar})`;
+
   return {
+    archetype: 'scalar-function',
+    availableTabs: ['plot', 'table', 'diagram'],
+    primaryTab: 'plot',
     titleVi:
       bundle.mode === 'group'
         ? `So sánh Nhóm ${usable.length} Công thức — ${bundle.sectionTitle}`
-        : `Minh hoạ Công thức — ${usable[0].formula.lhs ?? bundle.sectionTitle}`,
+        : `Minh hoạ Công thức — ${primaryLabel}`,
     titleEn:
       bundle.mode === 'group'
         ? `Overlay Comparison (${usable.length} Equations) — ${bundle.sectionTitle}`
-        : `Interactive Formula — ${usable[0].formula.lhs ?? bundle.sectionTitle}`,
+        : `Interactive Formula — ${primaryLabel}`,
     summaryVi:
       bundle.mode === 'group'
-        ? `Đặt ${usable.length} công thức trên cùng hệ trục với bộ thanh trượt đồng bộ để quan sát trực tiếp tốc độ biến thiên, giao điểm và độ dốc.`
+        ? `Vẽ chồng ${usable.length} công thức trên cùng hệ toạ độ với thanh trượt đồng bộ để đối chiếu độ cong, giao điểm và tốc độ tăng giảm.`
         : is3D
-          ? `Bề mặt hàm 2 biến theo (${xVar}, ${yVar}) kèm bản đồ đường đồng mức (contour) giúp hình dung thung lũng hàm mất mát và hướng Gradient.`
-          : `Đồ thị hàm gốc (xanh Monokai), đường đạo hàm giải tích (hồng) và tiếp tuyến động tại ${probeVar}. Kéo thanh trượt để kiểm chứng trực tiếp!`,
+          ? `Bề mặt 3D theo hai biến (${xVar}, ${yVar}) giúp hình dung độ cong thung lũng hàm mất mát và hướng giảm nhanh nhất.`
+          : `Vẽ trực tiếp công thức gốc (xanh Monokai), đường đạo hàm giải tích (hồng nét đứt) và tiếp tuyến động tại ${probeVar}.`,
     summaryEn:
       bundle.mode === 'group'
-        ? `Overlays ${usable.length} equations on shared coordinates with synchronized parameter sliders to compare curvature, intersections, and gradients.`
+        ? `Overlays ${usable.length} equations on shared axes with synchronized sliders to compare curvature, intersections, and slopes.`
         : is3D
-          ? `3D loss landscape and 2D contour map over (${xVar}, ${yVar}) illustrating multivariable curvature and steepest descent.`
-          : `Plots the primal curve (Monokai Green), exact symbolic derivative (Pink), and live tangent line at ${probeVar}. Drag sliders to probe in real time!`,
+          ? `Interactive 3D surface over (${xVar}, ${yVar}) revealing multivariable curvature and steepest descent valleys.`
+          : `Plots the exact formula (Monokai Green), symbolic derivative (dashed Pink), and live tangent line at ${probeVar}.`,
+    clarity: {
+      intuitionVi: is3D
+        ? `Kéo chuột xoay bề mặt 3D để quan sát độ dốc theo cả hai trục ${xVar} và ${yVar}.`
+        : criticalPoints && criticalPoints.length > 0
+          ? `Điểm vàng ${criticalPoints[0].label} là điểm dừng (đạo hàm bằng 0); bên trái/phải đổi dấu độ dốc cho biết hướng cập nhật tham số.`
+          : `Đường hồng nét đứt cho biết tốc độ thay đổi tức thời theo ${xVar}; khi đường hồng nằm trên 0 thì hàm đang tăng.`,
+      intuitionEn: is3D
+        ? `Drag the 3D surface to inspect curvature and slope along both ${xVar} and ${yVar}.`
+        : criticalPoints && criticalPoints.length > 0
+          ? `Gold marker ${criticalPoints[0].label} is a stationary point where derivative crosses 0.`
+          : `Dashed pink curve shows instantaneous rate of change w.r.t. ${xVar}; positive means increasing.`,
+      substitutionExpr: !is3D ? usable[0].expr : undefined,
+      substitutionLabel: primaryLabel,
+      interactiveTipVi: is3D
+        ? 'Giữ chuột kéo trực tiếp trên hình 3D để xoay góc nhìn.'
+        : `Kéo thanh trượt ${probeVar} để xem tiếp tuyến trượt dọc đường cong và giá trị thế số nhảy trực tiếp.`,
+      interactiveTipEn: is3D
+        ? 'Click and drag the 3D plot to rotate viewing angle.'
+        : `Drag ${probeVar} to slide the tangent along the curve and watch live numeric substitution update.`,
+    },
     sourceBadge: 'local-engine',
     parameters,
     plot: {
       kind: is3D ? 'surface-3d' : '2d',
       xVar,
       xDomain,
+      xLabelVi: `Biến đầu vào ${xVar}`,
+      xLabelEn: `Input variable ${xVar}`,
       yVar: is3D ? yVar : undefined,
       yDomain: is3D ? [-3, 3] : undefined,
+      yLabelVi: is3D ? `Biến ${yVar}` : `Giá trị ${primaryLabel}`,
+      yLabelEn: is3D ? `Variable ${yVar}` : `Value ${primaryLabel}`,
       series,
       probeVar: !is3D ? probeVar : undefined,
       criticalPoints,
@@ -708,15 +790,15 @@ export function buildVisualSpecFromSelection(bundle: SelectionBundle): VisualSpe
       primaryDiagram: bundle.detectedTensorOp ? 'tensor' : 'comp-graph',
       tensor: bundle.detectedTensorOp
         ? {
-            operation:
-              bundle.detectedTensorOp.kind === 'concat'
-                ? 'create'
-                : bundle.detectedTensorOp.kind,
+            operation: bundle.detectedTensorOp.kind,
             shapeA: bundle.detectedTensorOp.shapeA,
             shapeB: bundle.detectedTensorOp.shapeB,
             targetShape: bundle.detectedTensorOp.targetShape,
             operator: bundle.detectedTensorOp.operator,
             sliceSpec: bundle.detectedTensorOp.sliceSpec,
+            axis: bundle.detectedTensorOp.axis,
+            keepdims: bundle.detectedTensorOp.keepdims,
+            reduceFn: bundle.detectedTensorOp.reduceFn,
             captionVi: 'Lưới Tensor trích xuất từ đoạn code Python đi kèm trong mục',
             captionEn: 'Interactive Tensor grid extracted from accompanying Python cell',
           }

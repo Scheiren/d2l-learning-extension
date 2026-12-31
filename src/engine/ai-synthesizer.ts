@@ -87,7 +87,12 @@ function buildStructuredPrompt(bundle: SelectionBundle, seedSpec: VisualSpec): s
   const codeText = bundle.codeSnippets.slice(0, 2).join('\n---\n');
 
   return `You are an expert Deep Learning educator for Dive into Deep Learning (d2l.ai).
-Given the student's selected content from d2l.ai, return ONLY a valid JSON object matching the exact schema of the seed VisualSpec below, enriched with deeper bilingual (Vietnamese + English) explanations, concrete plottable MathJS expressions (using standard operators +, -, *, /, ^ and functions exp, log, sin, cos, tanh, sqrt, abs, sigmoid, relu, gelu), complete symbol dictionary, comparison table rows, and clean Mermaid flowchart (flowchart LR with quoted labels like A["Input Tensor"] --> B["Linear Layer"], NO HTML tags).
+Given the student's selected content from d2l.ai, return ONLY a valid JSON object matching the exact VisualSpec v2 schema of the seed below.
+STRICT PEDAGOGICAL RULES:
+1. NEVER invent an unrelated dummy curve (such as w*x^2) if the topic is purely structural/memory/code-based. For structural topics, omit "plot" and set "availableTabs": ["diagram", "table"].
+2. Fill "clarity" with crystal-clear 1-sentence intuition (intuitionVi, intuitionEn) and a concrete interactive tip (interactiveTipVi, interactiveTipEn).
+3. If plotting a real mathematical formula, use valid MathJS expressions (+, -, *, /, ^, exp, log, sin, cos, tanh, sqrt, abs, sigmoid, relu, gelu) and provide semantic xLabelVi/xLabelEn and yLabelVi/yLabelEn.
+4. For Mermaid diagrams, use flowchart LR with quoted labels like A["Input Tensor"] --> B["Output"] and NO HTML tags.
 
 Selected Mode: ${bundle.mode}
 Section: ${bundle.sectionTitle}
@@ -100,7 +105,7 @@ ${bundle.proseContext.slice(0, 700)}
 Python Code Cell:
 ${codeText.slice(0, 500)}
 
-Seed VisualSpec JSON (keep exact keys and valid types, improve content):
+Seed VisualSpec JSON (keep exact keys and valid types, enrich clarity & accuracy):
 ${JSON.stringify(seedSpec)}`;
 }
 

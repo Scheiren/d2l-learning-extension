@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 import type { SelectionBundle } from '../../types/selection';
 import type { LanguageCode } from '../../types/settings';
-import type { VisualSpec } from '../../types/visual-spec';
+import type { StudioTab, VisualSpec } from '../../types/visual-spec';
 import { t } from '../../i18n/messages';
 import { KaTeXMath } from '../common/KaTeXMath';
+import { ClarityHeader } from './ClarityHeader';
 import { ParameterSliders } from './ParameterSliders';
 import { PlotView } from './PlotView';
 import { TableView } from './TableView';
@@ -50,14 +51,18 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
   onSaveNote,
   onCloseInline,
 }) => {
-  const defaultTab =
-    selection.mode === 'topic' && spec.diagram.primaryDiagram === 'tensor'
-      ? 'diagram'
-      : 'plot';
+  const tabs: StudioTab[] =
+    spec.availableTabs && spec.availableTabs.length > 0
+      ? spec.availableTabs
+      : spec.plot
+        ? ['plot', 'table', 'diagram']
+        : ['diagram', 'table'];
 
-  const [activeTab, setActiveTab] = useState<'plot' | 'table' | 'diagram'>(
-    defaultTab,
-  );
+  const initialTab: StudioTab = tabs.includes(spec.primaryTab)
+    ? spec.primaryTab
+    : tabs[0];
+
+  const [activeTab, setActiveTab] = useState<StudioTab>(initialTab);
   const [paramValues, setParamValues] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -66,10 +71,14 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
       defaults[p.name] = initialParams?.[p.name] ?? p.defaultValue;
     }
     setParamValues(defaults);
+    const nextTabs =
+      spec.availableTabs && spec.availableTabs.length > 0
+        ? spec.availableTabs
+        : spec.plot
+          ? (['plot', 'table', 'diagram'] as StudioTab[])
+          : (['diagram', 'table'] as StudioTab[]);
     setActiveTab(
-      selection.mode === 'topic' && spec.diagram.primaryDiagram === 'tensor'
-        ? 'diagram'
-        : 'plot',
+      nextTabs.includes(spec.primaryTab) ? spec.primaryTab : nextTabs[0],
     );
   }, [spec, selection.id]);
 
@@ -79,11 +88,12 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
       : spec.sourceBadge === 'ollama-ai'
         ? 'Local Ollama AI'
         : spec.sourceBadge === 'd2l-preset'
-          ? 'D2L Interactive Preset'
+          ? 'D2L Interactive Model'
           : 'Local Math AST (<50ms)';
 
   return (
     <div className={compactInline ? 'mk-inline-card' : undefined}>
+      {/* Title, Badges, Meaningful Formulas & Actions */}
       <div className="mk-card">
         <div
           style={{
@@ -205,6 +215,10 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         )}
       </div>
 
+      {/* 3-Layer Pedagogical Clarity Banner */}
+      <ClarityHeader spec={spec} paramValues={paramValues} lang={lang} />
+
+      {/* Synchronized Interactive Parameter Sliders */}
       <ParameterSliders
         parameters={spec.parameters}
         values={paramValues}
@@ -219,34 +233,44 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         }}
       />
 
-      <div className="mk-tabs">
-        <button
-          type="button"
-          className={`mk-tab ${activeTab === 'plot' ? 'active' : ''}`}
-          onClick={() => setActiveTab('plot')}
-        >
-          <TrendingUp size={13} />
-          <span>{t(lang, 'tabPlot')}</span>
-        </button>
-        <button
-          type="button"
-          className={`mk-tab ${activeTab === 'table' ? 'active' : ''}`}
-          onClick={() => setActiveTab('table')}
-        >
-          <Table2 size={13} />
-          <span>{t(lang, 'tabTable')}</span>
-        </button>
-        <button
-          type="button"
-          className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
-          onClick={() => setActiveTab('diagram')}
-        >
-          <Network size={13} />
-          <span>{t(lang, 'tabDiagram')}</span>
-        </button>
+      {/* Adaptive Modality Switcher (Only renders tabs relevant to this concept!) */}
+      <div
+        className="mk-tabs"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
+      >
+        {tabs.includes('plot') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'plot' ? 'active' : ''}`}
+            onClick={() => setActiveTab('plot')}
+          >
+            <TrendingUp size={13} />
+            <span>{t(lang, 'tabPlot')}</span>
+          </button>
+        )}
+        {tabs.includes('table') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'table' ? 'active' : ''}`}
+            onClick={() => setActiveTab('table')}
+          >
+            <Table2 size={13} />
+            <span>{t(lang, 'tabTable')}</span>
+          </button>
+        )}
+        {tabs.includes('diagram') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
+            onClick={() => setActiveTab('diagram')}
+          >
+            <Network size={13} />
+            <span>{t(lang, 'tabDiagram')}</span>
+          </button>
+        )}
       </div>
 
-      {activeTab === 'plot' && (
+      {activeTab === 'plot' && spec.plot && (
         <PlotView plot={spec.plot} paramValues={paramValues} lang={lang} />
       )}
       {activeTab === 'table' && (

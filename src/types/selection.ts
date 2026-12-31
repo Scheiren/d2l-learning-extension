@@ -10,14 +10,28 @@ export interface ExtractedFormula {
   isDisplay: boolean;
 }
 
+export type TensorOpKind =
+  | 'create'
+  | 'reshape'
+  | 'broadcast'
+  | 'slice'
+  | 'concat'
+  | 'reduce'
+  | 'transpose'
+  | 'matmul'
+  | 'inplace'
+  | 'dataframe';
+
 export interface DetectedTensorOp {
-  kind: 'create' | 'reshape' | 'broadcast' | 'slice' | 'concat' | 'matmul';
+  kind: TensorOpKind;
   shapeA: number[];
   shapeB?: number[];
   targetShape?: number[];
   operator?: '+' | '-' | '*' | '/' | '@';
   sliceSpec?: string;
   axis?: number;
+  keepdims?: boolean;
+  reduceFn?: 'sum' | 'mean';
   rawCode: string;
 }
 

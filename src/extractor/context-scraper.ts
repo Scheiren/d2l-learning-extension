@@ -3,10 +3,21 @@ import type {
   ExtractedFormula,
   SelectionBundle,
 } from '../types/selection';
-import { normalizeD2LLatex, splitAlignedFormulas } from './latex-normalizer';
+import {
+  isMeaningfulTopicFormula,
+  normalizeD2LLatex,
+  splitAlignedFormulas,
+} from './latex-normalizer';
 import { parsePythonTensorSnippet } from './python-tensor-parser';
 
 let autoIdCounter = 0;
+
+export function isNonVisualSectionTitle(title: string): boolean {
+  const clean = title.replace(/^[\d.]+\s*/, '').trim().toLowerCase();
+  return /^(summary|exercises|references|bibliography|discussions?|tóm tắt|bài tập)\b/.test(
+    clean,
+  );
+}
 
 function nextFormulaId(el: Element): string {
   const parentEq = el.closest('[id^="eq-"]');
@@ -20,7 +31,6 @@ export function stampPreMathJaxFormulas(doc: Document): number {
   const spans = doc.querySelectorAll<HTMLElement>('span.math.inline, span.math.display');
   spans.forEach((span) => {
     if (span.dataset.d2lTex) return;
-    // Skip if MathJax already replaced inner text with mjx-container without preserving raw LaTeX
     if (span.querySelector('mjx-container')) return;
     const raw = (span.textContent ?? '').trim();
     if (!raw) return;
@@ -85,7 +95,6 @@ function collectActiveCodeCells(container: ParentNode): string[] {
 
 function detectFirstTensorOp(snippets: string[]): DetectedTensorOp | undefined {
   if (snippets.length === 0) return undefined;
-  // Combine sequential code cells in the same section (e.g., Cell 1 defines a, b; Cell 2 runs a + b)
   const combined = parsePythonTensorSnippet(snippets.join('\n'));
   if (combined) return combined;
   for (const snippet of snippets) {
@@ -197,16 +206,19 @@ export function scrapeTopicSectionBundle(
   const info = getSectionInfo(sectionEl, doc);
   const mathNodes = Array.from(
     sectionEl.querySelectorAll<HTMLElement>('[data-d2l-tex]'),
+  ).filter((n) =>
+    isMeaningfulTopicFormula(
+      n.dataset.d2lTex ?? '',
+      n.dataset.d2lDisplay === 'true',
+    ),
   );
-  // Prefer display equations first; include inline equations if fewer than 3 display equations
+
+  // Prefer display equations first; include meaningful inline equations only when display equations are scarce
   const displayNodes = mathNodes.filter((n) => n.dataset.d2lDisplay === 'true');
   const chosenNodes =
-    displayNodes.length >= 2
-      ? displayNodes.slice(0, 6)
-      : [...displayNodes, ...mathNodes.filter((n) => n.dataset.d2lDisplay !== 'true')].slice(
-          0,
-          6,
-        );
+    displayNodes.length >= 1
+      ? displayNodes.slice(0, 5)
+      : mathNodes.slice(0, 4);
 
   const formulas = chosenNodes.flatMap((n) => extractFormulasFromElement(n));
   const paragraphs = Array.from(sectionEl.querySelectorAll<HTMLElement>(':scope > p, p'))

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Plus } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { VisualSpec } from '../../types/visual-spec';
@@ -16,14 +16,22 @@ interface TableViewProps {
 }
 
 export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang }) => {
-  const [subTab, setSubTab] = useState<'eval' | 'symbols' | 'compare'>('eval');
+  const hasEvalTable = Boolean(spec.plot && spec.table.evalPoints.length > 0);
+  const [subTab, setSubTab] = useState<'eval' | 'symbols' | 'compare'>(
+    hasEvalTable ? 'eval' : 'symbols',
+  );
   const [customPoints, setCustomPoints] = useState<number[]>([]);
   const [probeInput, setProbeInput] = useState('');
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    setSubTab(hasEvalTable ? 'eval' : 'symbols');
+    setCustomPoints([]);
+  }, [spec, hasEvalTable]);
+
   const evaluated = useMemo(
-    () => evaluateLiveTable(spec, paramValues, customPoints),
-    [spec, paramValues, customPoints],
+    () => (hasEvalTable ? evaluateLiveTable(spec, paramValues, customPoints) : null),
+    [spec, paramValues, customPoints, hasEvalTable],
   );
 
   const addCustomProbe = () => {
@@ -34,7 +42,21 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
   };
 
   const copyMd = async () => {
-    const md = exportTableToMarkdown(spec, evaluated, lang);
+    let md = '';
+    if (evaluated && subTab === 'eval') {
+      md = exportTableToMarkdown(spec, evaluated, lang);
+    } else {
+      md = [
+        `### ${lang === 'vi' ? spec.titleVi : spec.titleEn}`,
+        '',
+        `| Symbol | Meaning | Domain / Shape | Code |`,
+        `| --- | --- | --- | --- |`,
+        ...spec.table.symbols.map(
+          (s) =>
+            `| \`${s.symbolLatex}\` | ${lang === 'vi' ? s.meaningVi : s.meaningEn} | ${s.shapeOrDomain} | \`${s.codeEquiv}\` |`,
+        ),
+      ].join('\n');
+    }
     await navigator.clipboard?.writeText(md);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
@@ -53,13 +75,15 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
         }}
       >
         <div className="mk-subtabs" style={{ marginBottom: 0 }}>
-          <button
-            type="button"
-            className={`mk-subtab ${subTab === 'eval' ? 'active' : ''}`}
-            onClick={() => setSubTab('eval')}
-          >
-            {t(lang, 'subTabEval')}
-          </button>
+          {hasEvalTable && (
+            <button
+              type="button"
+              className={`mk-subtab ${subTab === 'eval' ? 'active' : ''}`}
+              onClick={() => setSubTab('eval')}
+            >
+              {t(lang, 'subTabEval')}
+            </button>
+          )}
           <button
             type="button"
             className={`mk-subtab ${subTab === 'symbols' ? 'active' : ''}`}
@@ -89,7 +113,7 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
         </button>
       </div>
 
-      {subTab === 'eval' && (
+      {subTab === 'eval' && evaluated && (
         <>
           <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
             <input
@@ -249,7 +273,7 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
                     {c.rangeOrShape}
                   </td>
                   <td>{lang === 'vi' ? c.keyPropertyVi : c.keyPropertyEn}</td>
-                  <td style={{ color: '#b8b4a0' }}>
+                  <td style={{ color: 'var(--mk-fg-muted)' }}>
                     {lang === 'vi' ? c.dlUsageVi : c.dlUsageEn}
                   </td>
                 </tr>

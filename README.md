@@ -17,10 +17,14 @@
 | :---: | :---: |
 | ![Monokai Dark Mode trên ndarray.html](docs/screenshots/live-ndarray-monokai.png) | ![Gom nhóm công thức trên calculus.html](docs/screenshots/live-calculus-group-selection.png) |
 
-### 2. Visual Learning Studio (Đồ thị • Bảng biểu • Hình vẽ Tensor & Autograd)
-| Đồ thị 2D, Đạo hàm & Tiếp tuyến động | Bảng giá trị sống & Sparkbars | Lưới Tensor & Broadcasting | Đồ thị Autograd (Forward/Backward) |
+### 2. Visual Learning Studio (`v1.0.2` — Zero-Fake-Plot & Clarity v2)
+| Đồ thị 2D, Đạo hàm & Tiếp tuyến động | Chuẩn $\ell_p$ & Vector 2D (`linear-algebra.html`) | Softmax & Xác suất (`softmax-regression.html`) | Lưới Tensor 10 phép toán (`ndarray.html`) |
 | :---: | :---: | :---: | :---: |
-| ![PlotView](docs/screenshots/live-studio-plot.png) | ![TableView](docs/screenshots/live-studio-table.png) | ![TensorGrid](docs/screenshots/live-studio-tensor-broadcast.png) | ![CompGraph](docs/screenshots/live-studio-compgraph.png) |
+| ![PlotView](docs/screenshots/live-studio-plot.png) | ![VectorNorm](docs/screenshots/live-studio-vector-norm.png) | ![SoftmaxBars](docs/screenshots/live-studio-softmax-bars.png) | ![TensorGrid](docs/screenshots/live-studio-tensor-broadcast.png) |
+
+| Bảng giá trị sống & Giải phẫu Ký hiệu | Đồ thị Autograd (`Forward / Backward / detach()`) |
+| :---: | :---: |
+| ![TableView](docs/screenshots/live-studio-table.png) | ![CompGraph](docs/screenshots/live-studio-compgraph.png) |
 
 ---
 
@@ -34,14 +38,15 @@
   1. **1 Công thức:** Di chuột → bấm **`✨ Minh hoạ`** (hoặc `Alt+Click`).
   2. **Nhóm Công thức:** Giữ **`Shift+Click`** nhiều công thức (hoặc bấm **`+ Nhóm`**) → vẽ so sánh chồng lớp & bảng đối chiếu.
   3. **Chủ đề / Vùng chọn:** Bấm chip **`📊 Minh hoạ chủ đề`** cạnh các tiêu đề mục (`Broadcasting`, `Reshaping`, `Derivatives`, `Activations`...) hoặc bôi đen văn bản/code.
-- **📊 3 Kiểu Minh hoạ Tương tác đồng bộ với Thanh trượt Tham số (`60fps`):**
-  - **Đồ thị:** Đường cong 2D đa lớp, đạo hàm giải tích $f'(x)$, tiếp tuyến động tại $x_0$, điểm cực trị, bề mặt 3D Loss Landscape xoay bằng chuột, tải ảnh SVG.
-  - **Bảng biểu:** Bảng giá trị sống (cho phép nhập thêm điểm kiểm chứng & copy Markdown), Từ điển Ký hiệu & Tensor Shape, Bảng đối chiếu.
-  - **Hình vẽ:** Lưới **Tensor & Broadcasting / Reshape / Slice / MatMul** tương tác (hover xem nguồn gốc ô nhân bản & địa chỉ bộ nhớ phẳng), **Đồ thị tính toán Reverse-Mode Autograd** nhảy số Forward (Cyan) & Backward Chain Rule (Pink), và **Sơ đồ Mermaid**.
+- **📊 3 Kiểu Minh hoạ Đúng Bản Chất Toán Học (`Zero-Fake-Plot` + Thanh trượt `60fps`):**
+  - **Clarity Banner 3 tầng:** Mỗi thẻ minh hoạ đều mở đầu bằng *Trực giác cốt lõi*, *Thay số trực tiếp theo thanh trượt*, *Gợi ý tự thử nghiệm*, và nhãn minh bạch ví dụ cụ thể.
+  - **Đồ thị chuyên biệt 5 chế độ (tự ẩn tab Đồ thị với các mục thuần cấu trúc Tensor/Pandas):** Đường cong 2D + đạo hàm $f'(x)$ + tiếp tuyến động + cực trị; **Cát tuyến tiến tới Tiếp tuyến** ($\Delta h \to 0$); **Quỹ đạo SGD** (hội tụ / dao động / phân kỳ); **Không gian Vector 2D** (hình cầu đơn vị chuẩn $\ell_p$, tích vô hướng & góc $\theta$, vector riêng); **Biểu đồ cột Xác suất & Bit-layout** (Softmax $\tau$, Bayes chẩn đoán y khoa, Luật Số Lớn, IEEE-754 `float32/float16/int64`); và bề mặt 3D Loss Landscape.
+  - **Bảng biểu & Giải phẫu Ký hiệu:** Bảng giá trị sống (cho phép nhập thêm điểm kiểm chứng & copy Markdown), Từ điển Ký hiệu & Tensor Shape (tự động mở mặc định cho mục không có đồ thị số), Bảng đối chiếu.
+  - **Hình vẽ 10 phép toán Tensor/Pandas & Autograd `detach()`:** Lưới **Tensor & Pandas** (`Broadcasting`, `Reshape`, `Slice`, `Concat`, `Reduce/keepdims`, `Transpose`, `MatMul`, `In-Place id(Z)`, `DataFrame NaN/One-Hot`, `Create`) với thanh quy tắc 3 bước & mũi tên nguồn gốc SVG; **Đồ thị tính toán Reverse-Mode Autograd** có bộ lọc `All / Forward / Backward`, công tắc ngắt gradient **`detach()`**, và thanh giải phẫu Chain Rule; cùng **Sơ đồ Mermaid**.
 - **🌐 Song ngữ `VI / EN` tức thì:** Nút chuyển đổi `VI | EN` ngay trên thanh tiêu đề Popup & SidePanel.
-- **⚡ Hybrid Engine (Offline `<50ms` + AI Tuỳ chọn):**
-  - **Mặc định Offline 100%:** Phân tích LaTeX AST không dùng `eval()` (tuân thủ tuyệt đối MV3 CSP), không cần API key hay Internet vẫn vẽ đồ thị, bảng số và mô phỏng Tensor/Autograd tức thì.
-  - **AI nâng cao (BYOK):** Hỗ trợ **Gemini API (Free Tier)** và **Local Ollama** chạy trên máy cá nhân (tự động quét danh sách model cục bộ qua `/api/tags`).
+- **⚡ Hybrid Engine (Offline `<50ms` + AI Bấm tay Tiết kiệm Quota):**
+  - **Mặc định Offline 100%:** Phân tích LaTeX AST không dùng `eval()` (tuân thủ tuyệt đối MV3 CSP), không cần API key hay Internet vẫn vẽ 16 mẫu chủ đề D2L tức thì.
+  - **AI nâng cao (BYOK — kích hoạt thủ công):** Hỗ trợ **Gemini API (Free Tier)** và **Local Ollama** (tự động quét model qua `/api/tags`), chỉ gọi khi bạn chủ động bấm **`Phân tích sâu AI`** để tiết kiệm tối đa quota.
 - **📌 Ghim vào bài & Lưu sổ tay:** Ghim thẻ minh hoạ trực tiếp xuống dưới mục bài học (cô lập Shadow DOM) và lưu vào Sổ tay học tập (IndexedDB).
 
 ---
@@ -120,13 +125,13 @@ Mở SidePanel (`Alt+V`) → bấm nút **`🤖 AI`**:
 │   ├── i18n/                    # Bilingual VI / EN dictionary
 │   └── storage/                 # Typed chrome.storage.local & IndexedDB notebook store
 └── tests/
-    ├── unit/                    # 11 Vitest suites (27 unit & React UI integration tests)
-    └── e2e/                     # Automated Chromium MV3 & live d2l.ai verification scripts
+    ├── unit/                    # 13 Vitest suites (33 unit & React UI integration tests)
+    └── e2e/                     # Automated Chromium MV3 & live multi-chapter d2l.ai verification scripts
 ```
 
 ```bash
 npm run compile    # Kiểm tra TypeScript strict
-npm run test:unit  # Chạy 27 unit & React UI integration tests
+npm run test:unit  # Chạy 33 unit & React UI integration tests
 npm run test:e2e   # Chạy kiểm thử E2E trên Chromium MV3 thật
 npm run build      # Build bản production tại .output/chrome-mv3
 npm run zip        # Đóng gói file .zip sẵn sàng phát hành

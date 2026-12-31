@@ -14,6 +14,20 @@ export function stripMathDelimiters(raw: string): string {
   return s.trim();
 }
 
+export function isMeaningfulTopicFormula(rawTex: string, isDisplay: boolean): boolean {
+  if (isDisplay) return true;
+  const clean = stripMathDelimiters(rawTex).replace(/\\tag\{[^}]*\}/g, '').trim();
+  if (clean.length < 7) return false;
+  // Exclude bare numbers, bare shape tuples like (3, 4) or 3 \times 4, or trivial inequalities like k > 1
+  if (/^[+-]?\d+(\.\d+)?$/.test(clean)) return false;
+  if (/^\(?[\d,\s\\times]+\)?$/.test(clean)) return false;
+  if (/^[a-zA-Z0-9_]+\s*[<>≤≥]\s*\d+$/.test(clean)) return false;
+  // Require a real formula operator / construct
+  return /(=|\\approx|\\frac|\\sum|\\prod|\\sqrt|\\exp|\\log|\\lim|\\nabla|\\partial|\\hat|\\sigma|\\tanh|\^)/.test(
+    clean,
+  );
+}
+
 export function splitAlignedFormulas(raw: string): string[] {
   let body = stripMathDelimiters(raw);
   body = body.replace(/\\tag\{[^}]*\}/g, '').trim();
@@ -40,7 +54,12 @@ export function splitAlignedFormulas(raw: string): string[] {
 
 function cleanMacroStyles(tex: string): string {
   return tex
-    .replace(/\\(mathbf|boldsymbol|bm|mathrm|mathit|mathsf|mathcal)\{([^{}]+)\}/g, ' $2 ')
+    .replace(/\\operatorname\*?\{([^{}]+)\}/g, ' $1 ')
+    .replace(/\\(mathbf|boldsymbol|bm|mathrm|textrm|mathit|mathsf|mathcal|text)\{([^{}]+)\}/g, ' $2 ')
+    .replace(/\\hat\{([^{}]+)\}/g, '$1_hat')
+    .replace(/\\tilde\{([^{}]+)\}/g, '$1_tilde')
+    .replace(/\\bar\{([^{}]+)\}/g, '$1_bar')
+    .replace(/([A-Za-z])(?:\^\{\(([A-Za-z0-9]+)\)\}|\^\(([A-Za-z0-9]+)\))/g, '$1_$2$3')
     .replace(/\\left\s*/g, '')
     .replace(/\\right\s*/g, '')
     .replace(/\\(quad|qquad|,|;|!)\b/g, ' ')
@@ -63,20 +82,17 @@ export function normalizeD2LLatex(
     body = body.replace(/\\tag\{[^}]+\}/g, '').trim();
   }
 
-  // Remove trailing punctuation right after formula before tag
   body = body.replace(/[.,;]\s*$/, '').trim();
   const cleanLatex = body;
 
   const unwrapped = cleanMacroStyles(body);
 
-  // Split top-level '=' chains (e.g. L(w) = (w-1)^2 + ... = 3w^2 - 4w + 2)
   const parts = splitTopLevelEquals(unwrapped);
   let lhs: string | undefined;
   let computableRhs = unwrapped;
 
   if (parts.length >= 2) {
     lhs = parts[0].trim();
-    // Pick the final equality segment (usually simplified closed-form in D2L) unless it's a single constant and an earlier RHS has variables
     const last = parts[parts.length - 1].trim();
     const prev = parts[parts.length - 2].trim();
     const lastIsBareNumber = /^[+-]?\d+(\.\d+)?$/.test(last);

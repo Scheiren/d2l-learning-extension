@@ -96,6 +96,12 @@ try {
     const stamped = document.querySelectorAll('[data-d2l-tex]').length;
     const mjxCount = document.querySelectorAll('mjx-container').length;
     const chips = document.querySelectorAll('.d2l-mk-topic-chip').length;
+    const skippedNonVisual = Array.from(document.querySelectorAll('section')).filter((sec) => {
+      const h = sec.querySelector(':scope > h2, :scope > h3');
+      if (!h) return false;
+      const t = (h.textContent || '').trim();
+      return /\b(Summary|Exercises|References)\b/i.test(t) && !!h.querySelector('.d2l-mk-topic-chip');
+    }).length;
     const heapMB = performance.memory
       ? Math.round(performance.memory.usedJSHeapSize / (1024 * 1024))
       : null;
@@ -107,6 +113,7 @@ try {
       stamped,
       mjxCount,
       chips,
+      skippedNonVisual,
       heapMB,
     };
   });
@@ -114,6 +121,7 @@ try {
   assert.equal(ndMetrics.theme, 'monokai-classic');
   assert.equal(ndMetrics.bodyBg, 'rgb(39, 40, 34)');
   assert.ok(ndMetrics.chips >= 5, `Expected >=5 topic chips on live ndarray.html, got ${ndMetrics.chips}`);
+  assert.equal(ndMetrics.skippedNonVisual, 0, 'Summary/Exercises sections must NOT get topic chips');
   assert.ok(ndMetrics.stamped >= 5, `Expected >=5 stamped MathJax formulas, got ${ndMetrics.stamped}`);
 
   // Scroll to Broadcasting section & screenshot live Monokai dark mode
@@ -123,23 +131,45 @@ try {
     path: path.join(shotDir, 'live-ndarray-monokai.png'),
   });
 
-  // Click Topic Chip on Broadcasting -> verify Tensor Broadcasting Grid in SidePanel
+  // Click Topic Chip on Broadcasting -> verify Zero-Fake-Plot Tensor Grid in SidePanel
   await ndarrayPage.locator('#sec-broadcasting .d2l-mk-topic-chip').click();
   await ndarrayPage.waitForTimeout(500);
 
   const studioBroadcast = await context.newPage();
-  await studioBroadcast.setViewportSize({ width: 500, height: 860 });
+  await studioBroadcast.setViewportSize({ width: 520, height: 1120 });
   studioBroadcast.on('pageerror', (e) => pageErrors.push(`studioBroadcast: ${e.message}`));
   await studioBroadcast.goto(`chrome-extension://${extId}/sidepanel.html`, {
     waitUntil: 'domcontentloaded',
   });
   await studioBroadcast.waitForTimeout(700);
-  const bcText = await studioBroadcast.textContent('body');
-  assert.ok(bcText?.includes('Broadcasting'), 'Expected Broadcasting loaded in Studio');
+  const bcMetrics = await studioBroadcast.evaluate(() => {
+    const bodyText = document.body.textContent || '';
+    const tabTexts = Array.from(document.querySelectorAll('.mk-tab')).map((el) =>
+      (el.textContent || '').trim(),
+    );
+    const hasClarity = !!document.querySelector('.mk-clarity-banner');
+    const junkFormulaChips = Array.from(document.querySelectorAll('.mk-formula-chip')).filter(
+      (el) => /^[0-9]+$/.test((el.textContent || '').trim()),
+    ).length;
+    return {
+      hasBroadcasting: bodyText.includes('Broadcasting'),
+      tabTexts,
+      hasClarity,
+      junkFormulaChips,
+    };
+  });
+  console.log('✓ LIVE Broadcasting Studio v1.0.2 checks:', JSON.stringify(bcMetrics));
+  assert.ok(bcMetrics.hasBroadcasting, 'Expected Broadcasting loaded in Studio');
+  assert.ok(bcMetrics.hasClarity, 'Expected ClarityHeader 3-layer banner');
+  assert.ok(
+    !bcMetrics.tabTexts.some((t) => /Đồ thị|Plots/i.test(t)),
+    `Expected Plots tab HIDDEN on structural Broadcasting, got tabs: ${bcMetrics.tabTexts.join(', ')}`,
+  );
+  assert.equal(bcMetrics.junkFormulaChips, 0, 'Expected zero single-number junk formula chips');
   await studioBroadcast.screenshot({
     path: path.join(shotDir, 'live-studio-tensor-broadcast.png'),
   });
-  console.log('✓ LIVE Broadcasting Topic -> Tensor Grid Studio verified & captured');
+  console.log('✓ LIVE Broadcasting Topic -> Zero-Fake-Plot Tensor Grid Studio verified & captured');
 
   // =========================================================================
   // TEST 2: LIVE https://d2l.ai/chapter_preliminaries/calculus.html
@@ -234,6 +264,62 @@ try {
   await calcPage.waitForTimeout(500);
   const pinnedHosts = await calcPage.locator('.d2l-mk-pinned-visual-host').count();
   console.log('✓ Inline pinned visual cards on live calculus.html:', pinnedHosts);
+
+  // =========================================================================
+  // TEST 3: LIVE https://d2l.ai/chapter_preliminaries/linear-algebra.html (Norms -> VectorNormCanvas)
+  // =========================================================================
+  const laPage = await context.newPage();
+  laPage.on('pageerror', (e) => pageErrors.push(`linear-algebra: ${e.message}`));
+  await laPage.goto('https://d2l.ai/chapter_preliminaries/linear-algebra.html', {
+    waitUntil: 'networkidle',
+    timeout: 45000,
+  });
+  await laPage.waitForTimeout(1500);
+  const normsChip = laPage
+    .locator('section')
+    .filter({ has: laPage.locator(':scope > h2, :scope > h3', { hasText: /Norms/i }) })
+    .locator('.d2l-mk-topic-chip')
+    .first();
+  await normsChip.scrollIntoViewIfNeeded();
+  await normsChip.click();
+  await laPage.waitForTimeout(500);
+
+  await studioBroadcast.reload({ waitUntil: 'domcontentloaded' });
+  await studioBroadcast.waitForTimeout(700);
+  const hasVectorSvg = (await studioBroadcast.locator('svg[aria-label="Vector & Norm 2D Canvas"]').count()) > 0;
+  assert.ok(hasVectorSvg, 'Expected VectorNormCanvas SVG rendered for live Norms section');
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-vector-norm.png'),
+  });
+  console.log('✓ LIVE linear-algebra.html Norms -> VectorNormCanvas verified & captured');
+
+  // =========================================================================
+  // TEST 4: LIVE https://d2l.ai/chapter_linear-classification/softmax-regression.html (Softmax -> ProbabilityBarPlot)
+  // =========================================================================
+  const smPage = await context.newPage();
+  smPage.on('pageerror', (e) => pageErrors.push(`softmax: ${e.message}`));
+  await smPage.goto('https://d2l.ai/chapter_linear-classification/softmax-regression.html', {
+    waitUntil: 'networkidle',
+    timeout: 45000,
+  });
+  await smPage.waitForTimeout(1500);
+  const softmaxChip = smPage
+    .locator('section')
+    .filter({ has: smPage.locator(':scope > h2, :scope > h3', { hasText: /Softmax/i }) })
+    .locator('.d2l-mk-topic-chip')
+    .first();
+  await softmaxChip.scrollIntoViewIfNeeded();
+  await softmaxChip.click();
+  await smPage.waitForTimeout(500);
+
+  await studioBroadcast.reload({ waitUntil: 'domcontentloaded' });
+  await studioBroadcast.waitForTimeout(700);
+  const hasProbSvg = (await studioBroadcast.locator('svg[aria-label="Probability and Distribution Bar Plot"]').count()) > 0;
+  assert.ok(hasProbSvg, 'Expected ProbabilityBarPlot SVG rendered for live Softmax section');
+  await studioBroadcast.screenshot({
+    path: path.join(shotDir, 'live-studio-softmax-bars.png'),
+  });
+  console.log('✓ LIVE softmax-regression.html Softmax -> ProbabilityBarPlot verified & captured');
 
   // Popup screenshot
   const popup = await context.newPage();
