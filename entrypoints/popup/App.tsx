@@ -170,6 +170,27 @@ export const PopupApp: React.FC = () => {
                 update({ selectionBadgesEnabled: !settings.selectionBadgesEnabled })
               }
             />
+            <ToggleRow
+              label={t(lang, 'inlineShapes')}
+              checked={settings.inlineShapesEnabled}
+              onToggle={() =>
+                update({ inlineShapesEnabled: !settings.inlineShapesEnabled })
+              }
+            />
+            <ToggleRow
+              label={t(lang, 'referencePeek')}
+              checked={settings.referencePeekEnabled}
+              onToggle={() =>
+                update({ referencePeekEnabled: !settings.referencePeekEnabled })
+              }
+            />
+            <ToggleRow
+              label={t(lang, 'exerciseWorkbench')}
+              checked={settings.exerciseWorkbenchEnabled}
+              onToggle={() =>
+                update({ exerciseWorkbenchEnabled: !settings.exerciseWorkbenchEnabled })
+              }
+            />
           </div>
         </div>
 

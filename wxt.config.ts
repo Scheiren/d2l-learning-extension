@@ -12,7 +12,7 @@ export default defineConfig({
     short_name: 'D2L Studio',
     description:
       'Monokai Pro/Classic Dark Mode & Interactive Visual Learning Studio (Plots, Live Tables, Tensor/Computation Diagrams & Gemini/Ollama AI) for d2l.ai',
-    version: '1.0.4',
+    version: '1.1.0',
     permissions: ['storage', 'sidePanel', 'contextMenus'],
     host_permissions: [
       'https://d2l.ai/*',

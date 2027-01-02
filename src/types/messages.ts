@@ -25,4 +25,11 @@ export type RuntimeMessage =
       selection: SelectionBundle;
       spec: VisualSpec;
       paramValues: Record<string, number>;
+    }
+  | {
+      type: 'HIGHLIGHT_CODE_PATTERN';
+      codeFragment: string;
+    }
+  | {
+      type: 'REQUEST_CHAPTER_CHEATSHEET';
     };

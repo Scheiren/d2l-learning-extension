@@ -2,6 +2,17 @@
 
 All notable changes to **D2L Monokai & Visual Learning Studio** are documented here.
 
+## [1.1.0] - 2027-01-02
+
+### Cognitive-Science Learning Engine Overhaul (All 7 Offline Modules)
+- **Just-in-Time Hover Reference Peek & Symbol Co-Highlighting (*ScholarPhi*):** Hover any `Equation`, `Figure`, or `Section` cross-reference on `d2l.ai` (both same-page and cross-chapter via same-origin cached fetch) for a zero-scroll flat Monokai preview card with 1-click `[Minh hoạ]`; hovering inline math variables highlights matching equations and Python tokens in the section.
+- **X-Ray Inline Tensor Shape Gutter & Bidirectional Math ↔ Code:** Static Python shape tracker (`tensor-shape-inlay.ts`) annotates active Python code lines with flat `# → (m, n)` / `[broadcast]` / `[keepdim]` hints (with per-block `Shapes: ON/OFF` toggle), clickable `Code` cells in `TableView` scroll & flash matching Python blocks on `d2l.ai`, and dual chapters display a collapsible **Scratch ↔ Concise** diff card.
+- **Predict-Before-Reveal (10s Micro-Challenges) & 1-Click Failure-Mode Lab:** Deterministic offline prediction prompts ask learners to commit before sliders move to prove the answer; 1-click Failure-Mode chips intentionally break & restore models (`η = 0.37` SGD divergence, `d_k = 256` Attention saturation, `p = 0` Conv2D collapse, Xavier vanishing/exploding).
+- **FSRS-4.5 Active Recall Deck & Anki / Obsidian Export:** Saving a visual note auto-generates 3 atomic STEM recall cards (*KaTeX Formula Cloze*, *Core Intuition*, *Math → PyTorch Code*), scheduled locally via FSRS-4.5 (`Stability / Difficulty / Retrievability`, target 90% retention) with topbar due badge (`Ôn: K`) and 1-click **Anki `.tsv` (MathJax)** & **Obsidian `.md`** export.
+- **Guided Exercise Workbench & 3-Stage Faded Scaffolding:** Transforms D2L's 19–27 end-of-chapter `Exercises` into trackable study items with completion checkboxes (`Đã giải: X/N`), `[Thử trong Studio]`, auto-saved local Scratchpad, and 3-stage progressive hints.
+- **Prerequisite Concept Radar & Sidebar Mastery Indicators:** Clickable prerequisite chips inside Studio (`Attention → [Dot Product • Softmax • Broadcasting]`) with `← Quay lại` history stack, plus flat `6px` mastery squares on `#quarto-sidebar`.
+- **Persistent Margin Notes, Pinned Card Restoration & Chapter Cheat-Sheet (`.md`):** `[+ Ghi chú lề]` attaches persistent flat margin notes to chapters, pinned visual cards restore automatically on revisit, and 1-click `.md` compiles an entire chapter's equations, inferred tensor shapes, and margin notes into a study cheat-sheet.
+
 ## [1.0.4] - 2027-01-02
 
 ### Flat Authentic Monokai UI Redesign

@@ -5,6 +5,7 @@ import type { StudioTab, VisualSpec } from '../../types/visual-spec';
 import { t } from '../../i18n/messages';
 import { KaTeXMath } from '../common/KaTeXMath';
 import { ClarityHeader } from './ClarityHeader';
+import { LearningBoostBar } from './PredictChallengeBar';
 import { ParameterSliders } from './ParameterSliders';
 import { PlotView } from './PlotView';
 import { TableView } from './TableView';
@@ -12,6 +13,7 @@ import {
   DiagramView,
   type MermaidRendererComponent,
 } from './DiagramView';
+import type { PrerequisiteLink } from '../../learning/prerequisite-graph';
 
 interface VisualWorkspaceCardProps {
   selection: SelectionBundle;
@@ -20,10 +22,15 @@ interface VisualWorkspaceCardProps {
   initialParams?: Record<string, number>;
   compactInline?: boolean;
   aiLoading?: boolean;
+  canGoBack?: boolean;
   MermaidRenderer?: MermaidRendererComponent;
   onRequestAiEnhance?: () => void;
   onPinToPage?: (paramValues: Record<string, number>) => void;
   onSaveNote?: (paramValues: Record<string, number>) => void;
+  onSelectPrereq?: (prereq: PrerequisiteLink) => void;
+  onGoBack?: () => void;
+  onPredictionCorrect?: () => void;
+  onHighlightCode?: (codeFragment: string) => void;
   onCloseInline?: () => void;
 }
 
@@ -34,10 +41,15 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
   initialParams,
   compactInline = false,
   aiLoading = false,
+  canGoBack = false,
   MermaidRenderer,
   onRequestAiEnhance,
   onPinToPage,
   onSaveNote,
+  onSelectPrereq,
+  onGoBack,
+  onPredictionCorrect,
+  onHighlightCode,
   onCloseInline,
 }) => {
   const tabs: StudioTab[] =
@@ -94,6 +106,16 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         >
           <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+              {canGoBack && onGoBack && (
+                <button
+                  type="button"
+                  className="mk-btn"
+                  style={{ padding: '1px 7px', fontSize: 10.5, color: 'var(--mk-yellow)' }}
+                  onClick={onGoBack}
+                >
+                  {t(lang, 'prereqBack')}
+                </button>
+              )}
               <span
                 className={`mk-badge ${spec.sourceBadge.endsWith('-ai') ? 'mk-badge-ai' : ''}`}
               >
@@ -191,6 +213,20 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
       {/* 3-Layer Pedagogical Clarity Banner */}
       <ClarityHeader spec={spec} paramValues={paramValues} lang={lang} />
 
+      {/* Active Learning Layer: Prerequisites, 10s Predict-Before-Reveal, Failure Lab & Scratch-Concise */}
+      {!compactInline && (
+        <LearningBoostBar
+          spec={spec}
+          selection={selection}
+          lang={lang}
+          onApplyParams={(patch) =>
+            setParamValues((prev) => ({ ...prev, ...patch }))
+          }
+          onSelectPrereq={onSelectPrereq}
+          onPredictionCorrect={onPredictionCorrect}
+        />
+      )}
+
       {/* Synchronized Interactive Parameter Sliders */}
       <ParameterSliders
         parameters={spec.parameters}
@@ -244,7 +280,12 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         <PlotView plot={spec.plot} paramValues={paramValues} lang={lang} />
       )}
       {activeTab === 'table' && (
-        <TableView spec={spec} paramValues={paramValues} lang={lang} />
+        <TableView
+          spec={spec}
+          paramValues={paramValues}
+          lang={lang}
+          onHighlightCode={onHighlightCode}
+        />
       )}
       {activeTab === 'diagram' && (
         <DiagramView

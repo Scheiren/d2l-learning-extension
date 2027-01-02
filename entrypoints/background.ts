@@ -15,7 +15,7 @@ export default defineBackground(() => {
     try {
       chrome.contextMenus.create({
         id: 'd2l-visualize-selection',
-        title: '✨ D2L Studio: Minh hoạ công thức / chủ đề đang chọn',
+        title: 'D2L Studio: Minh hoạ công thức / chủ đề đang chọn',
         contexts: ['selection', 'page'],
         documentUrlPatterns: ['https://d2l.ai/*', 'https://*.d2l.ai/*'],
       });

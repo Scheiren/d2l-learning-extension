@@ -15,12 +15,34 @@ import {
   type BasketItem,
 } from '../../src/selection/basket-state';
 import { getSettings, subscribeSettings } from '../../src/storage/store';
-import { DEFAULT_SETTINGS, type LanguageCode } from '../../src/types/settings';
+import {
+  listMarginNotes,
+  listPinnedVisuals,
+  normalizeUrlPath,
+  removePinnedVisual,
+  saveMarginNote,
+  savePinnedVisual,
+} from '../../src/storage/learning-store';
+import { DEFAULT_SETTINGS, type ExtensionSettings, type LanguageCode } from '../../src/types/settings';
 import type { RuntimeMessage } from '../../src/types/messages';
 import type { SelectionBundle } from '../../src/types/selection';
 import type { VisualSpec } from '../../src/types/visual-spec';
 import { t } from '../../src/i18n/messages';
+import { KaTeXMath } from '../../src/components/common/KaTeXMath';
 import { VisualWorkspaceCard } from '../../src/components/studio/VisualWorkspaceCard';
+import {
+  resolveReferencePeek,
+  type ReferencePeekData,
+} from '../../src/learning/reference-peek';
+import {
+  coHighlightSymbolInSection,
+  highlightCodeFragmentOnPage,
+  syncExerciseWorkbench,
+  syncInlineTensorShapes,
+  syncPersistentMarginNotes,
+  syncSidebarMasteryDots,
+} from '../../src/learning/page-enhancers';
+import { buildChapterCheatSheetMarkdown } from '../../src/learning/chapter-cheatsheet';
 
 export default defineContentScript({
   matches: ['https://d2l.ai/*', 'https://*.d2l.ai/*'],
@@ -28,8 +50,7 @@ export default defineContentScript({
   main(ctx) {
     const basket = new FormulaBasketController(8);
     const elementById = new Map<string, HTMLElement>();
-    let currentLang: LanguageCode = DEFAULT_SETTINGS.lang;
-    let badgesEnabled = DEFAULT_SETTINGS.selectionBadgesEnabled;
+    let currentSettings: ExtensionSettings = DEFAULT_SETTINGS;
 
     const refreshFormulaStamps = () => {
       stampPreMathJaxFormulas(document);
@@ -44,7 +65,7 @@ export default defineContentScript({
       void chrome.runtime.sendMessage(msg);
     };
 
-    // Inject inline Topic Visualization chips on Quarto h2 / h3 section headers
+    // Inject flat Monokai Topic Visualization chips on Quarto h2 / h3 section headers
     const syncTopicChips = () => {
       const headings = document.querySelectorAll<HTMLElement>(
         'section.level2 > h2, section.level3 > h3',
@@ -52,10 +73,12 @@ export default defineContentScript({
       headings.forEach((h) => {
         let chip = h.querySelector<HTMLButtonElement>('.d2l-mk-topic-chip');
         const headingClone = h.cloneNode(true) as HTMLElement;
-        headingClone.querySelectorAll('.d2l-mk-topic-chip').forEach((n) => n.remove());
+        headingClone
+          .querySelectorAll('.d2l-mk-topic-chip, .d2l-mk-ex-badge')
+          .forEach((n) => n.remove());
         const cleanTitle = (headingClone.textContent ?? '').trim();
 
-        if (!badgesEnabled || isNonVisualSectionTitle(cleanTitle)) {
+        if (!currentSettings.selectionBadgesEnabled || isNonVisualSectionTitle(cleanTitle)) {
           chip?.remove();
           return;
         }
@@ -82,7 +105,7 @@ export default defineContentScript({
             if (chip) chip.style.opacity = '1';
           });
           chip.addEventListener('mouseleave', () => {
-            if (chip) chip.style.opacity = '0.78';
+            if (chip) chip.style.opacity = '0.85';
           });
           chip.addEventListener('click', (e) => {
             e.preventDefault();
@@ -95,23 +118,50 @@ export default defineContentScript({
           });
           h.appendChild(chip);
         }
-        chip.textContent = t(currentLang, 'visualizeTopic');
+        chip.textContent = t(currentSettings.lang, 'visualizeTopic');
       });
     };
 
+    const syncAllPageEnhancers = () => {
+      syncTopicChips();
+      syncInlineTensorShapes(document, currentSettings.inlineShapesEnabled);
+      void syncExerciseWorkbench(
+        document,
+        window.location.href,
+        currentSettings.lang,
+        currentSettings.exerciseWorkbenchEnabled,
+        sendSelectionToStudio,
+      );
+      void syncSidebarMasteryDots(document);
+      void syncPersistentMarginNotes(document, window.location.href);
+    };
+
     refreshFormulaStamps();
-    window.addEventListener('d2l-mathjax-stamped', refreshFormulaStamps);
+    window.addEventListener('d2l-mathjax-stamped', () => {
+      refreshFormulaStamps();
+    });
 
     void getSettings().then((s) => {
-      currentLang = s.lang;
-      badgesEnabled = s.selectionBadgesEnabled;
-      syncTopicChips();
+      currentSettings = s;
+      syncAllPageEnhancers();
+      // Restore previously pinned visual cards for this chapter
+      void listPinnedVisuals(window.location.href).then((records) => {
+        for (const rec of records) {
+          mountPinnedVisualCard(
+            rec.id,
+            rec.selection,
+            rec.spec,
+            rec.paramValues,
+            currentSettings.lang,
+            false,
+          );
+        }
+      });
     });
 
     subscribeSettings((s) => {
-      currentLang = s.lang;
-      badgesEnabled = s.selectionBadgesEnabled;
-      syncTopicChips();
+      currentSettings = s;
+      syncAllPageEnhancers();
     });
 
     // Sync DOM data-d2l-grouped outline whenever basket changes
@@ -124,7 +174,7 @@ export default defineContentScript({
       });
     });
 
-    // Create Shadow DOM overlay for Formula Hover Pill, Text Selection Popover & Formula Group Basket
+    // Shadow DOM overlay for Formula Pill, Hover Reference Peek, Margin Note Input & Formula Basket
     const shadowHost = document.createElement('div');
     shadowHost.id = 'd2l-monokai-overlay-host';
     const shadowRoot = shadowHost.attachShadow({ mode: 'open' });
@@ -135,28 +185,26 @@ export default defineContentScript({
     document.body.appendChild(shadowHost);
 
     const OverlayApp: React.FC = () => {
-      const [lang, setLang] = useState<LanguageCode>(currentLang);
-      const [enabled, setEnabled] = useState<boolean>(badgesEnabled);
+      const [settings, setSettings] = useState<ExtensionSettings>(currentSettings);
       const [hoveredEl, setHoveredEl] = useState<HTMLElement | null>(null);
-      const [pillPos, setPillPos] = useState<{ top: number; left: number } | null>(
-        null,
-      );
+      const [pillPos, setPillPos] = useState<{ top: number; left: number } | null>(null);
       const [basketItems, setBasketItems] = useState<BasketItem[]>([]);
       const [textSel, setTextSel] = useState<{
         text: string;
+        sectionId?: string;
         top: number;
         left: number;
       } | null>(null);
+      const [noteDraft, setNoteDraft] = useState<string | null>(null);
+      const [peekData, setPeekData] = useState<ReferencePeekData | null>(null);
+      const [peekPos, setPeekPos] = useState<{ top: number; left: number } | null>(null);
+
+      const lang = settings.lang;
+      const enabled = settings.selectionBadgesEnabled;
 
       useEffect(() => {
-        void getSettings().then((s) => {
-          setLang(s.lang);
-          setEnabled(s.selectionBadgesEnabled);
-        });
-        const unsubSettings = subscribeSettings((s) => {
-          setLang(s.lang);
-          setEnabled(s.selectionBadgesEnabled);
-        });
+        void getSettings().then(setSettings);
+        const unsubSettings = subscribeSettings(setSettings);
         const unsubBasket = basket.subscribe(setBasketItems);
         return () => {
           unsubSettings();
@@ -165,17 +213,36 @@ export default defineContentScript({
       }, []);
 
       useEffect(() => {
-        if (!enabled) {
-          setHoveredEl(null);
-          setPillPos(null);
-          return;
-        }
-
         let hideTimer: number | undefined;
+        let peekTimer: number | undefined;
 
         const onMouseOver = (e: MouseEvent) => {
           const target = e.target as HTMLElement | null;
           if (!target) return;
+
+          // 1. Just-in-Time Reference Peek on #eq- / #fig- / #sec- links
+          const refLink = target.closest<HTMLAnchorElement>(
+            'a[href*="#eq-"], a[href*="#fig-"], a[href*="#sec-"]',
+          );
+          if (refLink && settings.referencePeekEnabled && !refLink.closest('#quarto-sidebar, #TOC')) {
+            window.clearTimeout(peekTimer);
+            const href = refLink.getAttribute('href') ?? '';
+            const label = (refLink.textContent ?? '').trim();
+            const rect = refLink.getBoundingClientRect();
+            void resolveReferencePeek(href, label, document, window.location.href).then((data) => {
+              if (!data) return;
+              window.clearTimeout(peekTimer);
+              setPeekData(data);
+              setPeekPos({
+                top: Math.min(window.innerHeight - 230, Math.max(10, rect.bottom + 8)),
+                left: Math.min(window.innerWidth - 360, Math.max(10, rect.left)),
+              });
+            });
+            return;
+          }
+
+          // 2. Formula Hover Pill & ScholarPhi Symbol Co-Highlighting
+          if (!enabled) return;
           const formulaEl = target.closest<HTMLElement>('[data-d2l-tex]');
           if (formulaEl) {
             window.clearTimeout(hideTimer);
@@ -186,6 +253,17 @@ export default defineContentScript({
                 if (n !== formulaEl) delete n.dataset.d2lHovered;
               });
             formulaEl.dataset.d2lHovered = 'true';
+
+            // Auto-highlight matching variable tokens in section if inline single variable
+            const cleanShort = normalizeD2LLatex(
+              formulaEl.dataset.d2lTex ?? '',
+              'hl',
+              false,
+            ).computableRhs;
+            if (/^[A-Za-z][A-Za-z0-9_]{0,6}$/.test(cleanShort)) {
+              coHighlightSymbolInSection(document, formulaEl, cleanShort);
+            }
+
             const rect = formulaEl.getBoundingClientRect();
             const isDisplayEq = formulaEl.dataset.d2lDisplay === 'true';
             setHoveredEl(formulaEl);
@@ -203,13 +281,21 @@ export default defineContentScript({
         const onMouseOut = (e: MouseEvent) => {
           const related = e.relatedTarget as HTMLElement | null;
           if (related?.closest('#d2l-monokai-overlay-host')) return;
-          hideTimer = window.setTimeout(() => {
-            document
-              .querySelectorAll<HTMLElement>('[data-d2l-hovered="true"]')
-              .forEach((n) => delete n.dataset.d2lHovered);
-            setHoveredEl(null);
-            setPillPos(null);
-          }, 320);
+          if (!related?.closest('[data-d2l-tex]')) {
+            hideTimer = window.setTimeout(() => {
+              document
+                .querySelectorAll<HTMLElement>('[data-d2l-hovered="true"]')
+                .forEach((n) => delete n.dataset.d2lHovered);
+              setHoveredEl(null);
+              setPillPos(null);
+            }, 320);
+          }
+          if (!related?.closest('a[href*="#eq-"], a[href*="#fig-"], a[href*="#sec-"]')) {
+            peekTimer = window.setTimeout(() => {
+              setPeekData(null);
+              setPeekPos(null);
+            }, 420);
+          }
         };
 
         const onClick = (e: MouseEvent) => {
@@ -244,17 +330,25 @@ export default defineContentScript({
           const sel = window.getSelection();
           const txt = sel?.toString().trim() ?? '';
           if (txt.length >= 12 && sel && sel.rangeCount > 0) {
-            const rect = sel.getRangeAt(0).getBoundingClientRect();
+            const range = sel.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            const anchorEl =
+              range.startContainer.nodeType === Node.ELEMENT_NODE
+                ? (range.startContainer as HTMLElement)
+                : range.startContainer.parentElement;
+            const secId = anchorEl?.closest<HTMLElement>('section[id]')?.id;
             if (rect.width > 0) {
               setTextSel({
                 text: txt,
+                sectionId: secId,
                 top: Math.max(8, rect.top - 36),
-                left: Math.min(window.innerWidth - 200, Math.max(8, rect.left)),
+                left: Math.min(window.innerWidth - 260, Math.max(8, rect.left)),
               });
+              setNoteDraft(null);
               return;
             }
           }
-          setTextSel(null);
+          if (noteDraft === null) setTextSel(null);
         };
 
         document.addEventListener('mouseover', onMouseOver);
@@ -268,13 +362,110 @@ export default defineContentScript({
           document.removeEventListener('click', onClick, true);
           document.removeEventListener('mouseup', onMouseUp);
         };
-      }, [enabled]);
+      }, [enabled, settings.referencePeekEnabled, noteDraft]);
 
       const activeEqId = hoveredEl?.dataset.d2lEqId ?? '';
       const isGrouped = activeEqId ? basket.has(activeEqId) : false;
 
       return (
-        <>
+        <div data-studio-theme={settings.theme}>
+          {/* Just-in-Time Hover Reference Peek Card (ScholarPhi style) */}
+          {peekData && peekPos && (
+            <div
+              className="mk-peek-card"
+              style={{
+                position: 'fixed',
+                top: peekPos.top,
+                left: peekPos.left,
+                zIndex: 2147483642,
+                width: 344,
+                maxHeight: 260,
+                overflowY: 'auto',
+                background: '#1e1f1c',
+                color: '#f8f8f2',
+                border: '1px solid #575647',
+                borderLeft: '3px solid #66d9ef',
+                borderRadius: 5,
+                padding: '9px 11px',
+                fontFamily: 'Inter, Segoe UI, sans-serif',
+              }}
+              onMouseLeave={() => {
+                setPeekData(null);
+                setPeekPos(null);
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+                <span className="mk-badge">
+                  {peekData.kind.toUpperCase()} {peekData.isCrossPage ? '· CROSS-CHAPTER' : ''}
+                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {peekData.latex && (
+                    <button
+                      type="button"
+                      className="mk-btn mk-btn-primary"
+                      style={{ padding: '1px 7px', fontSize: 10.5 }}
+                      onClick={() => {
+                        const f = normalizeD2LLatex(peekData.latex!, `peek-${Date.now()}`, true);
+                        sendSelectionToStudio({
+                          id: `peek-${Date.now()}`,
+                          mode: 'single',
+                          pageUrl: peekData.fullUrl,
+                          pageTitle: peekData.title,
+                          sectionTitle: peekData.title,
+                          formulas: [f],
+                          proseContext: peekData.summary ?? peekData.title,
+                          codeSnippets: [],
+                          createdAt: Date.now(),
+                        });
+                        setPeekData(null);
+                      }}
+                    >
+                      {t(lang, 'visualizeFormula')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="mk-btn"
+                    style={{ padding: '1px 6px', fontSize: 10.5 }}
+                    onClick={() => setPeekData(null)}
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ fontWeight: 700, fontSize: 12, color: '#e6db74', marginBottom: 4 }}>
+                {peekData.title}
+              </div>
+              {peekData.latex && (
+                <div className="mk-formula-chip" style={{ marginBottom: 6 }}>
+                  <KaTeXMath tex={peekData.latex} />
+                </div>
+              )}
+              {peekData.imgSrc && (
+                <img
+                  src={peekData.imgSrc}
+                  alt={peekData.title}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: 130,
+                    display: 'block',
+                    margin: '4px auto 6px',
+                    filter:
+                      settings.theme !== 'light' && settings.svgSmartDark
+                        ? 'invert(0.885) hue-rotate(180deg)'
+                        : undefined,
+                  }}
+                />
+              )}
+              {peekData.summary && (
+                <div style={{ fontSize: 11.5, color: '#bdb9a6', lineHeight: 1.45 }}>
+                  {peekData.summary}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Hover Action Pill on any Formula */}
           {enabled && hoveredEl && pillPos && (
             <div
@@ -287,9 +478,8 @@ export default defineContentScript({
                 gap: 4,
                 padding: '3px 5px',
                 background: '#1e1f1c',
-                border: '1px solid rgba(166, 226, 46, 0.5)',
-                borderRadius: 8,
-                boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
+                border: '1px solid #a6e22e',
+                borderRadius: 4,
               }}
             >
               <button
@@ -332,7 +522,7 @@ export default defineContentScript({
             </div>
           )}
 
-          {/* Text / Code Highlight Popover */}
+          {/* Text / Code Highlight Popover + Inline Persistent Margin Note Creator */}
           {enabled && textSel && !hoveredEl && (
             <div
               style={{
@@ -340,37 +530,118 @@ export default defineContentScript({
                 top: textSel.top,
                 left: textSel.left,
                 zIndex: 2147483639,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
               }}
             >
-              <button
-                type="button"
-                className="mk-btn mk-btn-primary"
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 11.5,
-                  boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
-                }}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  const detectedTensorOp = parsePythonTensorSnippet(textSel.text);
-                  const bundle: SelectionBundle = {
-                    id: `text-sel-${Date.now()}`,
-                    mode: 'topic',
-                    pageUrl: window.location.href,
-                    pageTitle: document.title,
-                    sectionTitle: textSel.text.slice(0, 64),
-                    formulas: [],
-                    proseContext: textSel.text,
-                    codeSnippets: detectedTensorOp ? [textSel.text] : [],
-                    detectedTensorOp,
-                    createdAt: Date.now(),
-                  };
-                  sendSelectionToStudio(bundle);
-                  setTextSel(null);
-                }}
-              >
-                {t(lang, 'visualizeSelection')}
-              </button>
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button
+                  type="button"
+                  className="mk-btn mk-btn-primary"
+                  style={{ padding: '3px 9px', fontSize: 11.5 }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    const detectedTensorOp = parsePythonTensorSnippet(textSel.text);
+                    const bundle: SelectionBundle = {
+                      id: `text-sel-${Date.now()}`,
+                      mode: 'topic',
+                      pageUrl: window.location.href,
+                      pageTitle: document.title,
+                      sectionTitle: textSel.text.slice(0, 64),
+                      formulas: [],
+                      proseContext: textSel.text,
+                      codeSnippets: detectedTensorOp ? [textSel.text] : [],
+                      detectedTensorOp,
+                      createdAt: Date.now(),
+                    };
+                    sendSelectionToStudio(bundle);
+                    setTextSel(null);
+                  }}
+                >
+                  {t(lang, 'visualizeSelection')}
+                </button>
+                <button
+                  type="button"
+                  className="mk-btn"
+                  style={{ padding: '3px 9px', fontSize: 11.5, color: '#e6db74' }}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setNoteDraft('');
+                  }}
+                >
+                  {t(lang, 'addMarginNote')}
+                </button>
+              </div>
+
+              {noteDraft !== null && (
+                <div
+                  style={{
+                    width: 280,
+                    padding: 8,
+                    background: '#1e1f1c',
+                    border: '1px solid #e6db74',
+                    borderRadius: 4,
+                  }}
+                >
+                  <textarea
+                    value={noteDraft}
+                    onChange={(e) => setNoteDraft(e.target.value)}
+                    placeholder={
+                      lang === 'vi'
+                        ? 'Viết ghi chú cá nhân (tự khôi phục khi quay lại bài)...'
+                        : 'Write a personal margin note (restored on revisit)...'
+                    }
+                    style={{
+                      width: '100%',
+                      minHeight: 52,
+                      background: '#272822',
+                      color: '#f8f8f2',
+                      border: '1px solid #3e3d32',
+                      borderRadius: 3,
+                      padding: 6,
+                      fontSize: 11.5,
+                      fontFamily: 'inherit',
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 5, marginTop: 6 }}>
+                    <button
+                      type="button"
+                      className="mk-btn"
+                      style={{ padding: '2px 8px', fontSize: 11 }}
+                      onClick={() => {
+                        setNoteDraft(null);
+                        setTextSel(null);
+                      }}
+                    >
+                      ×
+                    </button>
+                    <button
+                      type="button"
+                      className="mk-btn mk-btn-primary"
+                      style={{ padding: '2px 9px', fontSize: 11 }}
+                      onClick={() => {
+                        const content = noteDraft.trim();
+                        if (!content) return;
+                        void saveMarginNote({
+                          id: `mn-${Date.now()}`,
+                          urlPath: normalizeUrlPath(window.location.href),
+                          sectionId: textSel.sectionId,
+                          quoteText: textSel.text,
+                          noteText: content,
+                          createdAt: Date.now(),
+                        }).then(() =>
+                          void syncPersistentMarginNotes(document, window.location.href),
+                        );
+                        setNoteDraft(null);
+                        setTextSel(null);
+                      }}
+                    >
+                      {t(lang, 'saveNotebook')}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -382,13 +653,12 @@ export default defineContentScript({
                 right: 18,
                 bottom: 18,
                 zIndex: 2147483641,
-                width: 300,
+                width: 296,
                 background: '#1e1f1c',
                 color: '#f8f8f2',
-                border: '1.5px solid rgba(166, 226, 46, 0.5)',
-                borderRadius: 11,
-                padding: 11,
-                boxShadow: '0 12px 32px rgba(0,0,0,0.55)',
+                border: '1px solid #a6e22e',
+                borderRadius: 5,
+                padding: 10,
                 fontFamily: 'Inter, Segoe UI, sans-serif',
               }}
             >
@@ -401,7 +671,7 @@ export default defineContentScript({
                 }}
               >
                 <span style={{ fontSize: 12, fontWeight: 700, color: '#a6e22e' }}>
-                  ∑ {t(lang, 'basketTitle')} ({basketItems.length})
+                  {t(lang, 'basketTitle')} ({basketItems.length})
                 </span>
                 <button
                   type="button"
@@ -429,7 +699,7 @@ export default defineContentScript({
                     onClick={() => basket.remove(item.id)}
                     title="Click to remove"
                   >
-                    #{idx + 1} {item.label} ✕
+                    #{idx + 1} {item.label} ×
                   </span>
                 ))}
               </div>
@@ -451,25 +721,56 @@ export default defineContentScript({
               </button>
             </div>
           )}
-        </>
+        </div>
       );
     };
 
     const overlayRoot = ReactDOM.createRoot(mountEl);
     overlayRoot.render(<OverlayApp />);
 
-    // Handle PIN_VISUAL_TO_PAGE messages to mount an inline Shadow DOM Visual Card right inside the D2L lesson!
+    // Handle runtime messages from SidePanel (Pin, Bidirectional Code Highlight, Chapter Cheat-Sheet)
     chrome.runtime.onMessage.addListener(
       (msg: RuntimeMessage, sender, sendResponse) => {
         if (sender.id !== chrome.runtime.id) return false;
         if (msg?.type === 'PIN_VISUAL_TO_PAGE') {
+          const pinId = `pin-${Date.now()}`;
           mountPinnedVisualCard(
+            pinId,
             msg.selection,
             msg.spec,
             msg.paramValues,
-            currentLang,
+            currentSettings.lang,
+            true,
           );
+          void savePinnedVisual({
+            id: pinId,
+            urlPath: normalizeUrlPath(window.location.href),
+            sectionId: msg.selection.sectionId,
+            selection: msg.selection,
+            spec: msg.spec,
+            paramValues: msg.paramValues,
+            createdAt: Date.now(),
+          });
           sendResponse({ ok: true });
+          return false;
+        }
+        if (msg?.type === 'HIGHLIGHT_CODE_PATTERN') {
+          const found = highlightCodeFragmentOnPage(document, msg.codeFragment);
+          sendResponse({ ok: found });
+          return false;
+        }
+        if (msg?.type === 'REQUEST_CHAPTER_CHEATSHEET') {
+          refreshFormulaStamps();
+          void listMarginNotes(window.location.href).then((notes) => {
+            const markdown = buildChapterCheatSheetMarkdown(
+              document,
+              window.location.href,
+              notes,
+              currentSettings.lang,
+            );
+            sendResponse({ ok: true, markdown });
+          });
+          return true;
         }
         return false;
       },
@@ -483,11 +784,16 @@ export default defineContentScript({
 });
 
 function mountPinnedVisualCard(
+  pinId: string,
   selection: SelectionBundle,
   spec: VisualSpec,
   paramValues: Record<string, number>,
   initialLang: LanguageCode,
+  scrollIntoView: boolean,
 ) {
+  if (document.querySelector(`.d2l-mk-pinned-visual-host[data-pin-id="${pinId}"]`)) {
+    return;
+  }
   const targetSection =
     (selection.sectionId
       ? document.getElementById(selection.sectionId)
@@ -497,13 +803,13 @@ function mountPinnedVisualCard(
 
   const pinHost = document.createElement('div');
   pinHost.className = 'd2l-mk-pinned-visual-host';
+  pinHost.dataset.pinId = pinId;
   const shadow = pinHost.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = studioCss;
   const mount = document.createElement('div');
   shadow.append(style, mount);
 
-  // Insert right after the section's heading or at the end of the section
   const heading = targetSection.querySelector('h1, h2, h3');
   if (heading && heading.nextSibling) {
     heading.parentNode?.insertBefore(pinHost, heading.nextSibling);
@@ -524,6 +830,7 @@ function mountPinnedVisualCard(
         initialParams={paramValues}
         compactInline
         onCloseInline={() => {
+          void removePinnedVisual(pinId);
           root.unmount();
           pinHost.remove();
         }}
@@ -532,5 +839,7 @@ function mountPinnedVisualCard(
   };
 
   root.render(<PinnedWrapper />);
-  pinHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (scrollIntoView) {
+    pinHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }

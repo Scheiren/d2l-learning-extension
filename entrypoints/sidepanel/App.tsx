@@ -21,7 +21,20 @@ import {
 } from '../../src/types/settings';
 import type { VisualSpec } from '../../src/types/visual-spec';
 import { VisualWorkspaceCard } from '../../src/components/studio/VisualWorkspaceCard';
+import { RecallDeckDrawer } from '../../src/components/studio/RecallDeckDrawer';
 import { MermaidDiagram } from '../../src/components/diagrams/MermaidDiagram';
+import {
+  generateRecallCardsFromNote,
+  getDueRecallCards,
+  type RecallCard,
+} from '../../src/learning/fsrs-engine';
+import {
+  deleteRecallCardsForNote,
+  listRecallCards,
+  updateChapterProgress,
+  upsertRecallCards,
+} from '../../src/storage/learning-store';
+import type { PrerequisiteLink } from '../../src/learning/prerequisite-graph';
 
 const DEMO_BUNDLES: Array<{
   kind: 'tensor' | 'plot' | 'group';
@@ -119,6 +132,8 @@ export const SidePanelApp: React.FC = () => {
   const [showAiDrawer, setShowAiDrawer] = useState(false);
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
   const [notes, setNotes] = useState<SavedVisualNote[]>([]);
+  const [recallCards, setRecallCards] = useState<RecallCard[]>([]);
+  const [prevSelection, setPrevSelection] = useState<SelectionBundle | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
@@ -134,15 +149,23 @@ export const SidePanelApp: React.FC = () => {
     void saveSettings(patch).then(setSettings);
   };
 
-  const loadSelection = (bundle: SelectionBundle) => {
+  const loadSelection = (bundle: SelectionBundle, keepHistory = false) => {
+    if (!keepHistory) setPrevSelection(null);
     setSelection(bundle);
     setSavedParams(undefined);
     setSpec(buildVisualSpecFromSelection(bundle));
+    if (bundle.pageUrl.includes('d2l.ai')) {
+      void updateChapterProgress(bundle.pageUrl, bundle.pageTitle, (cur) => ({
+        ...cur,
+        exploredCount: cur.exploredCount + 1,
+      }));
+    }
   };
 
   useEffect(() => {
     void getSettings().then(setSettings);
     void listSavedNotes().then(setNotes);
+    void listRecallCards().then(setRecallCards);
     void getActiveSelection().then((active) => {
       if (active) loadSelection(active);
     });
@@ -295,7 +318,7 @@ export const SidePanelApp: React.FC = () => {
 
   const handleSaveNote = async (paramValues: Record<string, number>) => {
     if (!selection || !spec) return;
-    const next = await saveVisualNote({
+    const note: SavedVisualNote = {
       id: `note-${Date.now()}`,
       createdAt: Date.now(),
       pageUrl: selection.pageUrl,
@@ -304,14 +327,86 @@ export const SidePanelApp: React.FC = () => {
       selection,
       spec,
       paramValues,
-    });
+    };
+    const next = await saveVisualNote(note);
     setNotes(next);
+    const generated = generateRecallCardsFromNote(note);
+    const nextCards = await upsertRecallCards(generated);
+    setRecallCards(nextCards);
     flashToast(
-      settings.lang === 'vi' ? 'Đã lưu vào Sổ tay!' : 'Saved to Study Notebook!',
+      settings.lang === 'vi'
+        ? `Đã lưu sổ tay + tạo ${generated.length} thẻ ôn tập FSRS`
+        : `Saved note + created ${generated.length} FSRS recall cards`,
     );
   };
 
+  const handleHighlightCode = async (codeFragment: string) => {
+    if (!chrome.tabs?.query) return;
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return;
+      const msg: RuntimeMessage = { type: 'HIGHLIGHT_CODE_PATTERN', codeFragment };
+      const resp = (await chrome.tabs.sendMessage(tab.id, msg)) as { ok?: boolean } | undefined;
+      if (resp?.ok) {
+        flashToast(
+          settings.lang === 'vi'
+            ? `Đã chiếu sáng dòng code "${codeFragment.slice(0, 24)}" trên trang`
+            : `Highlighted "${codeFragment.slice(0, 24)}" on page`,
+        );
+      }
+    } catch {
+      // No active d2l.ai tab
+    }
+  };
+
+  const handleExportChapterCheatSheet = async () => {
+    if (!chrome.tabs?.query) return;
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return;
+      const msg: RuntimeMessage = { type: 'REQUEST_CHAPTER_CHEATSHEET' };
+      const resp = (await chrome.tabs.sendMessage(tab.id, msg)) as {
+        ok?: boolean;
+        markdown?: string;
+      } | undefined;
+      if (resp?.ok && resp.markdown) {
+        const blob = new Blob([resp.markdown], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `d2l-chapter-cheatsheet-${Date.now()}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+        flashToast(
+          settings.lang === 'vi'
+            ? 'Đã xuất file tóm tắt chương (.md)'
+            : 'Exported Chapter Cheat-Sheet (.md)',
+        );
+      }
+    } catch {
+      flashToast(
+        settings.lang === 'vi'
+          ? 'Hãy mở một trang bài học d2l.ai để xuất tóm tắt chương'
+          : 'Open a d2l.ai chapter tab to export its cheat-sheet',
+      );
+    }
+  };
+
+  const handleSelectPrereq = (prereq: PrerequisiteLink) => {
+    if (selection) setPrevSelection(selection);
+    loadSelection(prereq.bundle, true);
+  };
+
+  const handlePredictionCorrect = () => {
+    if (!selection) return;
+    void updateChapterProgress(selection.pageUrl, selection.pageTitle, (cur) => ({
+      ...cur,
+      predictionsCorrect: cur.predictionsCorrect + 1,
+    }));
+  };
+
   const lang = settings.lang;
+  const dueCount = getDueRecallCards(recallCards).length;
 
   return (
     <div className="mk-studio-root" data-studio-theme={settings.theme}>
@@ -360,14 +455,30 @@ export const SidePanelApp: React.FC = () => {
             className="mk-btn"
             style={{
               padding: '3px 8px',
-              borderColor: showNotesDrawer ? 'var(--mk-yellow)' : undefined,
+              borderColor:
+                showNotesDrawer || dueCount > 0 ? 'var(--mk-yellow)' : undefined,
+              color: dueCount > 0 ? 'var(--mk-yellow)' : undefined,
             }}
             onClick={() => {
               setShowNotesDrawer((v) => !v);
               setShowAiDrawer(false);
             }}
           >
-            {lang === 'vi' ? `Sổ (${notes.length})` : `Notes (${notes.length})`}
+            {dueCount > 0
+              ? `${t(lang, 'recallDue')}: ${dueCount}`
+              : lang === 'vi'
+                ? `Sổ (${notes.length})`
+                : `Notes (${notes.length})`}
+          </button>
+
+          <button
+            type="button"
+            className="mk-btn"
+            style={{ padding: '3px 7px', fontSize: 11 }}
+            title={t(lang, 'chapterCheatSheet')}
+            onClick={() => void handleExportChapterCheatSheet()}
+          >
+            .md
           </button>
         </div>
       </header>
@@ -545,78 +656,25 @@ export const SidePanelApp: React.FC = () => {
         )}
 
         {showNotesDrawer && (
-          <div className="mk-card" style={{ borderColor: 'var(--mk-yellow)' }}>
-            <div
-              style={{
-                fontWeight: 700,
-                color: 'var(--mk-yellow)',
-                marginBottom: 8,
-                fontSize: 12,
-              }}
-            >
-              {t(lang, 'savedNotes')} ({notes.length})
-            </div>
-            {notes.length === 0 ? (
-              <div style={{ color: 'var(--mk-fg-muted)', fontSize: 12 }}>
-                {lang === 'vi'
-                  ? 'Chưa có ghi chú minh hoạ nào được lưu.'
-                  : 'No saved visual notes yet.'}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {notes.map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '7px 9px',
-                      background: 'var(--mk-bg-input)',
-                      borderRadius: 8,
-                      border: '1px solid var(--mk-border)',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--mk-fg)',
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        flex: 1,
-                        fontSize: 12,
-                      }}
-                      onClick={() => {
-                        setSelection(n.selection);
-                        setSpec(n.spec);
-                        setSavedParams(n.paramValues);
-                        setShowNotesDrawer(false);
-                      }}
-                    >
-                      <strong>
-                        {lang === 'vi' ? n.spec.titleVi : n.spec.titleEn}
-                      </strong>
-                      <div style={{ fontSize: 10.5, color: 'var(--mk-comment)' }}>
-                        {n.pageTitle}
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      className="mk-btn"
-                      style={{ padding: '2px 7px', color: 'var(--mk-pink)' }}
-                      onClick={() =>
-                        void deleteSavedNote(n.id).then(setNotes)
-                      }
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <RecallDeckDrawer
+            notes={notes}
+            cards={recallCards}
+            lang={lang}
+            onRateCard={(updated) => {
+              void upsertRecallCards([updated]).then(setRecallCards);
+            }}
+            onOpenNote={(n) => {
+              setSelection(n.selection);
+              setSpec(n.spec);
+              setSavedParams(n.paramValues);
+              setShowNotesDrawer(false);
+            }}
+            onDeleteNote={(id) => {
+              void deleteSavedNote(id).then(setNotes);
+              void deleteRecallCardsForNote(id).then(setRecallCards);
+            }}
+            onToast={flashToast}
+          />
         )}
 
         {selection && spec ? (
@@ -626,10 +684,21 @@ export const SidePanelApp: React.FC = () => {
             lang={lang}
             initialParams={savedParams}
             aiLoading={aiLoading}
+            canGoBack={Boolean(prevSelection)}
             MermaidRenderer={MermaidDiagram}
             onRequestAiEnhance={() => void handleAiEnhance()}
             onPinToPage={(params) => void handlePinToPage(params)}
             onSaveNote={(params) => void handleSaveNote(params)}
+            onSelectPrereq={handleSelectPrereq}
+            onGoBack={() => {
+              if (prevSelection) {
+                const back = prevSelection;
+                setPrevSelection(null);
+                loadSelection(back);
+              }
+            }}
+            onPredictionCorrect={handlePredictionCorrect}
+            onHighlightCode={(frag) => void handleHighlightCode(frag)}
           />
         ) : (
           <div className="mk-card">

@@ -96,6 +96,8 @@ try {
     const stamped = document.querySelectorAll('[data-d2l-tex]').length;
     const mjxCount = document.querySelectorAll('mjx-container').length;
     const chips = document.querySelectorAll('.d2l-mk-topic-chip').length;
+    const shapeInlays = document.querySelectorAll('.d2l-mk-shape-inlay').length;
+    const exWorkbenches = document.querySelectorAll('.d2l-mk-ex-workbench').length;
     const skippedNonVisual = Array.from(document.querySelectorAll('section')).filter((sec) => {
       const h = sec.querySelector(':scope > h2, :scope > h3');
       if (!h) return false;
@@ -113,6 +115,8 @@ try {
       stamped,
       mjxCount,
       chips,
+      shapeInlays,
+      exWorkbenches,
       skippedNonVisual,
       heapMB,
     };
@@ -121,6 +125,8 @@ try {
   assert.equal(ndMetrics.theme, 'monokai-classic');
   assert.equal(ndMetrics.bodyBg, 'rgb(39, 40, 34)');
   assert.ok(ndMetrics.chips >= 5, `Expected >=5 topic chips on live ndarray.html, got ${ndMetrics.chips}`);
+  assert.ok(ndMetrics.shapeInlays >= 4, `Expected >=4 inline Tensor Shape inlays on live ndarray.html, got ${ndMetrics.shapeInlays}`);
+  assert.ok(ndMetrics.exWorkbenches >= 3, `Expected >=3 Exercise Workbenches on live ndarray.html, got ${ndMetrics.exWorkbenches}`);
   assert.equal(ndMetrics.skippedNonVisual, 0, 'Summary/Exercises sections must NOT get topic chips');
   assert.ok(ndMetrics.stamped >= 5, `Expected >=5 stamped MathJax formulas, got ${ndMetrics.stamped}`);
 
@@ -378,10 +384,10 @@ try {
       : p.locator('.d2l-mk-topic-chip').first();
     await chip.scrollIntoViewIfNeeded();
     await chip.click();
-    await p.waitForTimeout(500);
+    await p.waitForTimeout(750);
 
     await studioBroadcast.reload({ waitUntil: 'domcontentloaded' });
-    await studioBroadcast.waitForTimeout(700);
+    await studioBroadcast.waitForTimeout(800);
     const bodyText = (await studioBroadcast.textContent('body')) || '';
     const svgCnt = await studioBroadcast.locator(ch.expectSelector).count();
     assert.ok(
@@ -391,13 +397,43 @@ try {
     if (ch.shot) {
       await studioBroadcast.screenshot({ path: path.join(shotDir, ch.shot) });
     }
+
+    // Deep v1.1.0 Live Verification on Ch 11 Attention: Hover Reference Peek, Predict-Before-Reveal, Prerequisites & FSRS Recall Deck!
+    if (ch.name.includes('Attention')) {
+      const eqRefLink = p.locator('a[href*="#eq-"]').first();
+      await eqRefLink.scrollIntoViewIfNeeded();
+      await eqRefLink.hover();
+      await p.waitForTimeout(450);
+      const peekVisible = await p.evaluate(() => {
+        const host = document.getElementById('d2l-monokai-overlay-host');
+        return Boolean(host?.shadowRoot?.querySelector('.mk-peek-card'));
+      });
+      assert.ok(peekVisible, 'Expected Just-in-Time Hover Reference Peek card on live Equation link');
+      console.log('✓ LIVE ScholarPhi Hover Reference Peek verified on attention-scoring-functions.html');
+
+      // Predict-Before-Reveal + Save Note -> FSRS Active Recall Deck
+      await studioBroadcast.getByRole('button', { name: /Bão hoà >99%/i }).click();
+      await studioBroadcast.waitForTimeout(250);
+      const predBody = (await studioBroadcast.textContent('body')) || '';
+      assert.ok(predBody.includes('Chính xác'), 'Expected Predict-Before-Reveal confirmation');
+
+      await studioBroadcast.getByRole('button', { name: /Lưu sổ tay/i }).click();
+      await studioBroadcast.waitForTimeout(350);
+      const dueBtn = studioBroadcast.getByRole('button', { name: /Ôn:/i });
+      assert.ok((await dueBtn.count()) >= 1, 'Expected FSRS due badge Ôn: N after saving note');
+      await dueBtn.click();
+      await studioBroadcast.waitForTimeout(350);
+      await studioBroadcast.screenshot({ path: path.join(shotDir, 'live-studio-recall.png') });
+      console.log('✓ LIVE Predict-Before-Reveal & FSRS Active Recall Deck verified & captured');
+    }
+
     console.log(`✓ LIVE ${ch.name} -> Instant offline interactive visual verified (0 AI clicks)`);
     await p.close();
   }
 
   // Popup screenshot
   const popup = await context.newPage();
-  await popup.setViewportSize({ width: 365, height: 500 });
+  await popup.setViewportSize({ width: 365, height: 575 });
   await popup.goto(`chrome-extension://${extId}/popup.html`, {
     waitUntil: 'domcontentloaded',
   });

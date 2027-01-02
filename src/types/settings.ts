@@ -10,6 +10,9 @@ export interface ExtensionSettings {
   preferredFramework: FrameworkTab;
   focusMode: boolean;
   selectionBadgesEnabled: boolean;
+  inlineShapesEnabled: boolean;
+  referencePeekEnabled: boolean;
+  exerciseWorkbenchEnabled: boolean;
   aiProvider: AIProvider;
   autoAiFallback: boolean;
   geminiApiKey: string;
@@ -25,6 +28,9 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   preferredFramework: 'pytorch',
   focusMode: false,
   selectionBadgesEnabled: true,
+  inlineShapesEnabled: true,
+  referencePeekEnabled: true,
+  exerciseWorkbenchEnabled: true,
   aiProvider: 'none',
   autoAiFallback: false,
   geminiApiKey: '',

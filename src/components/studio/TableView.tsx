@@ -12,9 +12,15 @@ interface TableViewProps {
   spec: VisualSpec;
   paramValues: Record<string, number>;
   lang: LanguageCode;
+  onHighlightCode?: (codeFragment: string) => void;
 }
 
-export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang }) => {
+export const TableView: React.FC<TableViewProps> = ({
+  spec,
+  paramValues,
+  lang,
+  onHighlightCode,
+}) => {
   const hasEvalTable = Boolean(spec.plot && spec.table.evalPoints.length > 0);
   const [subTab, setSubTab] = useState<'eval' | 'symbols' | 'compare'>(
     hasEvalTable ? 'eval' : 'symbols',
@@ -238,7 +244,32 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
                     {sym.shapeOrDomain}
                   </td>
                   <td className="mk-mono" style={{ color: '#a6e22e', fontSize: 11.5 }}>
-                    {sym.codeEquiv}
+                    {onHighlightCode ? (
+                      <button
+                        type="button"
+                        onClick={() => onHighlightCode(sym.codeEquiv)}
+                        title={
+                          lang === 'vi'
+                            ? 'Bấm để chiếu sáng dòng code tương ứng trên d2l.ai'
+                            : 'Click to highlight matching Python code on d2l.ai'
+                        }
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color: '#a6e22e',
+                          fontFamily: 'inherit',
+                          fontSize: 'inherit',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          textDecoration: 'underline dotted',
+                        }}
+                      >
+                        {sym.codeEquiv}
+                      </button>
+                    ) : (
+                      sym.codeEquiv
+                    )}
                   </td>
                 </tr>
               ))}
