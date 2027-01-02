@@ -1,20 +1,20 @@
-/* Editorial Monokai Pro Scientific Workbench — Shared UI Design System */
+/* Authentic Flat Monokai Workbench — Exact Palette Parity with Outer d2l.ai Monokai Theme */
 @import 'katex/dist/katex.min.css';
 
 :root,
 :host,
 [data-studio-theme="monokai-classic"] {
-  --mk-bg-deep: #1b1c18;
-  --mk-bg-canvas: #24251f;
-  --mk-bg-card: #2c2d26;
-  --mk-bg-elevated: #34352d;
-  --mk-bg-hover: #3e3f35;
-  --mk-bg-input: #171814;
-  --mk-border: rgba(248, 248, 242, 0.1);
-  --mk-border-hover: rgba(248, 248, 242, 0.22);
-  --mk-border-strong: rgba(166, 226, 46, 0.45);
+  --mk-bg-deep: #1e1f1c;
+  --mk-bg-canvas: #272822;
+  --mk-bg-card: #2d2e27;
+  --mk-bg-elevated: #36372f;
+  --mk-bg-hover: #3e3d32;
+  --mk-bg-input: #1f201b;
+  --mk-border: #3e3d32;
+  --mk-border-hover: #575647;
+  --mk-border-strong: #a6e22e;
   --mk-fg: #f8f8f2;
-  --mk-fg-muted: #b8b4a0;
+  --mk-fg-muted: #bdb9a6;
   --mk-comment: #75715e;
   --mk-pink: #f92672;
   --mk-green: #a6e22e;
@@ -22,8 +22,7 @@
   --mk-yellow: #e6db74;
   --mk-orange: #fd971f;
   --mk-purple: #ae81ff;
-  --mk-on-accent: #171814;
-  --mk-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --mk-on-accent: #1e1f1c;
   --mk-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mk-font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
 }
@@ -33,11 +32,11 @@
   --mk-bg-canvas: #221f22;
   --mk-bg-card: #2b282c;
   --mk-bg-elevated: #353237;
-  --mk-bg-hover: #403d43;
-  --mk-bg-input: #161517;
-  --mk-border: rgba(252, 252, 250, 0.1);
-  --mk-border-hover: rgba(252, 252, 250, 0.22);
-  --mk-border-strong: rgba(169, 220, 118, 0.45);
+  --mk-bg-hover: #403e41;
+  --mk-bg-input: #1b191c;
+  --mk-border: #403e41;
+  --mk-border-hover: #5b595c;
+  --mk-border-strong: #a9dc76;
   --mk-fg: #fcfcfa;
   --mk-fg-muted: #c1c0c0;
   --mk-comment: #727072;
@@ -51,26 +50,25 @@
 }
 
 [data-studio-theme="light"] {
-  --mk-bg-deep: #f2f3f5;
-  --mk-bg-canvas: #f8f9fa;
-  --mk-bg-card: #ffffff;
-  --mk-bg-elevated: #f1f3f5;
-  --mk-bg-hover: #e9ecef;
-  --mk-bg-input: #f8f9fa;
-  --mk-border: rgba(15, 23, 42, 0.12);
-  --mk-border-hover: rgba(15, 23, 42, 0.24);
-  --mk-border-strong: rgba(22, 163, 74, 0.45);
-  --mk-fg: #1e293b;
-  --mk-fg-muted: #475569;
-  --mk-comment: #64748b;
+  --mk-bg-deep: #f3f4f6;
+  --mk-bg-canvas: #ffffff;
+  --mk-bg-card: #f8f9fa;
+  --mk-bg-elevated: #eef0f3;
+  --mk-bg-hover: #e5e7eb;
+  --mk-bg-input: #ffffff;
+  --mk-border: #d1d5db;
+  --mk-border-hover: #9ca3af;
+  --mk-border-strong: #16a34a;
+  --mk-fg: #1f2937;
+  --mk-fg-muted: #4b5563;
+  --mk-comment: #6b7280;
   --mk-pink: #e11d48;
   --mk-green: #16a34a;
   --mk-cyan: #0284c7;
-  --mk-yellow: #ca8a04;
+  --mk-yellow: #a16207;
   --mk-orange: #ea580c;
   --mk-purple: #7c3aed;
   --mk-on-accent: #ffffff;
-  --mk-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
 }
 
 .mk-studio-root {
@@ -90,18 +88,6 @@
   box-sizing: border-box;
 }
 
-.mk-prism-bar {
-  height: 2.5px;
-  width: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--mk-green) 0%,
-    var(--mk-cyan) 42%,
-    var(--mk-purple) 72%,
-    var(--mk-pink) 100%
-  );
-}
-
 .mk-inline-card {
   background: var(--mk-bg-canvas);
   color: var(--mk-fg);
@@ -109,10 +95,9 @@
   font-size: 13px;
   line-height: 1.5;
   border: 1px solid var(--mk-border-strong);
-  border-radius: 14px;
-  padding: 14px;
-  margin: 18px 0;
-  box-shadow: var(--mk-shadow);
+  border-radius: 6px;
+  padding: 12px;
+  margin: 16px 0;
   overflow: hidden;
 }
 
@@ -121,7 +106,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 9px 12px;
   background: var(--mk-bg-deep);
   border-bottom: 1px solid var(--mk-border);
   position: sticky;
@@ -132,33 +117,21 @@
 .mk-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-}
-
-.mk-brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, rgba(166, 226, 46, 0.2), rgba(102, 217, 239, 0.16));
-  border: 1px solid rgba(166, 226, 46, 0.5);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--mk-green);
+  gap: 8px;
 }
 
 .mk-brand-title {
   font-weight: 700;
-  font-size: 13.5px;
-  letter-spacing: -0.015em;
+  font-size: 13px;
+  letter-spacing: -0.01em;
   color: var(--mk-fg);
 }
 
 .mk-lang-switch {
   display: inline-flex;
-  background: var(--mk-bg-input);
+  background: var(--mk-bg-canvas);
   border: 1px solid var(--mk-border);
-  border-radius: 7px;
+  border-radius: 4px;
   padding: 2px;
   gap: 2px;
 }
@@ -167,43 +140,38 @@
   background: transparent;
   color: var(--mk-fg-muted);
   border: none;
-  border-radius: 5px;
+  border-radius: 3px;
   padding: 2px 7px;
   font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
   font-family: var(--mk-font-mono);
-  transition: all 0.14s ease;
 }
 
 .mk-lang-btn.active {
   background: var(--mk-green);
   color: var(--mk-on-accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 
 .mk-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   background: var(--mk-bg-elevated);
   color: var(--mk-fg);
   border: 1px solid var(--mk-border);
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 5px 10px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
 .mk-btn:hover {
   background: var(--mk-bg-hover);
   border-color: var(--mk-border-hover);
-}
-
-.mk-btn:active {
-  transform: translateY(1px);
 }
 
 .mk-btn:disabled {
@@ -216,63 +184,60 @@
   color: var(--mk-on-accent);
   border-color: var(--mk-green);
   font-weight: 700;
-  box-shadow: 0 2px 10px rgba(166, 226, 46, 0.22);
 }
 
 .mk-btn-primary:hover {
-  filter: brightness(1.07);
   background: var(--mk-green);
   border-color: var(--mk-green);
+  opacity: 0.92;
 }
 
 .mk-btn-ai {
-  background: rgba(174, 129, 255, 0.14);
+  background: var(--mk-bg-input);
   color: var(--mk-purple);
-  border-color: rgba(174, 129, 255, 0.38);
+  border-color: var(--mk-purple);
   font-weight: 600;
 }
 
 .mk-btn-ai:hover {
-  background: rgba(174, 129, 255, 0.24);
-  border-color: var(--mk-purple);
+  background: var(--mk-bg-hover);
 }
 
 .mk-card {
   background: var(--mk-bg-card);
   border: 1px solid var(--mk-border);
-  border-radius: 11px;
-  padding: 12px 13px;
+  border-radius: 6px;
+  padding: 11px 12px;
   margin-bottom: 10px;
 }
 
 .mk-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 3px;
   font-size: 10.5px;
   font-family: var(--mk-font-mono);
   font-weight: 600;
-  background: rgba(102, 217, 239, 0.12);
+  background: var(--mk-bg-input);
   color: var(--mk-cyan);
-  border: 1px solid rgba(102, 217, 239, 0.28);
+  border: 1px solid var(--mk-border);
 }
 
 .mk-badge-ai {
-  background: rgba(174, 129, 255, 0.14);
   color: var(--mk-purple);
-  border-color: rgba(174, 129, 255, 0.35);
+  border-color: var(--mk-purple);
 }
 
+/* Flat Monokai Editor Tabs */
 .mk-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 0;
   background: var(--mk-bg-deep);
-  padding: 4px;
-  border-radius: 10px;
   border: 1px solid var(--mk-border);
+  border-radius: 5px;
+  overflow: hidden;
   margin-bottom: 10px;
 }
 
@@ -280,49 +245,46 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   padding: 7px 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  border: none;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--mk-fg-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.12s ease, background 0.12s ease;
 }
 
 .mk-tab:hover {
   color: var(--mk-fg);
+  background: var(--mk-bg-canvas);
 }
 
 .mk-tab.active {
   background: var(--mk-bg-card);
   color: var(--mk-green);
-  border-color: var(--mk-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  border-bottom-color: var(--mk-green);
 }
 
 .mk-subtabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin-bottom: 10px;
 }
 
 .mk-subtab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
   background: var(--mk-bg-deep);
   color: var(--mk-fg-muted);
   border: 1px solid var(--mk-border);
-  border-radius: 7px;
-  padding: 4px 10px;
+  border-radius: 4px;
+  padding: 4px 9px;
   font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.14s ease;
 }
 
 .mk-subtab:hover {
@@ -333,13 +295,13 @@
 .mk-subtab.active {
   border-color: var(--mk-cyan);
   color: var(--mk-cyan);
-  background: rgba(102, 217, 239, 0.11);
+  background: var(--mk-bg-input);
 }
 
-/* Custom Monokai Tactile Range Sliders */
+/* Flat Monokai Range Sliders */
 .mk-slider-row {
   display: grid;
-  grid-template-columns: 60px 1fr 66px;
+  grid-template-columns: 58px 1fr 64px;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
@@ -353,8 +315,8 @@
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 5px;
-  border-radius: 999px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--mk-bg-input);
   border: 1px solid var(--mk-border);
   outline: none;
@@ -364,18 +326,11 @@
 .mk-slider-row input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
   background: var(--mk-green);
-  border: 2px solid var(--mk-bg-deep);
-  box-shadow: 0 0 0 2px rgba(166, 226, 46, 0.25);
-  transition: transform 0.1s ease, box-shadow 0.14s ease;
-}
-
-.mk-slider-row input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.14);
-  box-shadow: 0 0 0 4px rgba(166, 226, 46, 0.32);
+  border: 1px solid var(--mk-bg-deep);
 }
 
 .mk-num-input,
@@ -384,12 +339,11 @@
   background: var(--mk-bg-input);
   color: var(--mk-fg);
   border: 1px solid var(--mk-border);
-  border-radius: 7px;
+  border-radius: 4px;
   padding: 5px 8px;
   font-size: 12px;
   font-family: var(--mk-font-mono);
   outline: none;
-  transition: border-color 0.14s ease;
 }
 
 .mk-num-input:focus,
@@ -398,11 +352,11 @@
   border-color: var(--mk-cyan);
 }
 
-/* Visual Theme Swatch Cards & Segmented Controls (Popup) */
+/* Flat Theme Swatches & Segmented Controls (Popup) */
 .mk-swatch-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  gap: 6px;
 }
 
 .mk-swatch-card {
@@ -410,14 +364,13 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 8px;
-  border-radius: 9px;
-  border: 1.5px solid var(--mk-border);
+  padding: 7px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--mk-border);
   background: var(--mk-bg-input);
   color: var(--mk-fg);
   cursor: pointer;
   text-align: left;
-  transition: all 0.14s ease;
 }
 
 .mk-swatch-card:hover {
@@ -426,50 +379,48 @@
 
 .mk-swatch-card.active {
   border-color: var(--mk-green);
-  box-shadow: 0 0 0 2px rgba(166, 226, 46, 0.18);
+  background: var(--mk-bg-elevated);
 }
 
 .mk-swatch-dots {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .mk-swatch-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 12px;
+  height: 6px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .mk-segmented {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
+  gap: 2px;
   background: var(--mk-bg-input);
-  padding: 3px;
-  border-radius: 8px;
+  padding: 2px;
+  border-radius: 4px;
   border: 1px solid var(--mk-border);
 }
 
 .mk-seg-btn {
   border: none;
-  border-radius: 6px;
+  border-radius: 3px;
   padding: 5px 2px;
   font-size: 11px;
   font-weight: 600;
   background: transparent;
   color: var(--mk-fg-muted);
   cursor: pointer;
-  transition: all 0.14s ease;
 }
 
 .mk-seg-btn.active {
   background: var(--mk-bg-elevated);
   color: var(--mk-orange);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
-/* Tactile Toggle Switch */
+/* Flat Toggle Switch */
 .mk-toggle-row {
   display: flex;
   align-items: center;
@@ -477,7 +428,7 @@
   gap: 10px;
   padding: 6px 0;
   cursor: pointer;
-  border-bottom: 1px solid rgba(248, 248, 242, 0.05);
+  border-bottom: 1px solid var(--mk-border);
 }
 
 .mk-toggle-row:last-child {
@@ -487,13 +438,13 @@
 
 .mk-switch {
   position: relative;
-  width: 34px;
-  height: 19px;
-  border-radius: 999px;
+  width: 32px;
+  height: 17px;
+  border-radius: 3px;
   background: var(--mk-bg-input);
   border: 1px solid var(--mk-border-hover);
   flex-shrink: 0;
-  transition: background 0.16s ease, border-color 0.16s ease;
+  transition: background 0.14s ease, border-color 0.14s ease;
 }
 
 .mk-switch.on {
@@ -505,11 +456,11 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   background: var(--mk-fg);
-  transition: transform 0.16s ease;
+  transition: transform 0.14s ease;
 }
 
 .mk-switch.on .mk-switch-knob {
@@ -517,11 +468,11 @@
   background: var(--mk-on-accent);
 }
 
-/* Tables & Tabular Numeric Readouts */
+/* Flat Tables */
 .mk-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--mk-border);
-  border-radius: 9px;
+  border-radius: 5px;
 }
 
 .mk-table {
@@ -535,7 +486,7 @@
   background: var(--mk-bg-deep);
   color: var(--mk-cyan);
   text-align: left;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--mk-border);
   font-weight: 600;
   font-size: 11px;
@@ -545,16 +496,16 @@
 
 .mk-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid rgba(248, 248, 242, 0.05);
+  border-bottom: 1px solid var(--mk-border);
   vertical-align: middle;
 }
 
 .mk-table tbody tr:nth-child(even) {
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--mk-bg-canvas);
 }
 
 .mk-table tbody tr:hover td {
-  background: rgba(102, 217, 239, 0.06);
+  background: var(--mk-bg-elevated);
 }
 
 .mk-mono {
@@ -563,10 +514,10 @@
 }
 
 .mk-spark-track {
-  width: 58px;
-  height: 6px;
+  width: 56px;
+  height: 5px;
   background: var(--mk-bg-input);
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
   display: inline-block;
   vertical-align: middle;
@@ -577,8 +528,7 @@
   display: block;
   height: 100%;
   background: var(--mk-green);
-  border-radius: 999px;
-  box-shadow: 0 0 8px rgba(166, 226, 46, 0.4);
+  border-radius: 2px;
 }
 
 .mk-formula-chips {
@@ -592,7 +542,7 @@
   background: var(--mk-bg-input);
   border: 1px solid var(--mk-border);
   border-left: 3px solid var(--mk-green);
-  border-radius: 7px;
+  border-radius: 4px;
   padding: 5px 10px;
   overflow-x: auto;
   max-width: 100%;
@@ -604,18 +554,16 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 9px 11px;
+  padding: 8px 10px;
   background: var(--mk-bg-input);
   color: var(--mk-fg);
   border: 1px solid var(--mk-border);
-  border-radius: 9px;
+  border-radius: 4px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.14s ease;
 }
 
 .mk-demo-btn:hover {
   border-color: var(--mk-green);
   background: var(--mk-bg-elevated);
-  transform: translateX(2px);
 }

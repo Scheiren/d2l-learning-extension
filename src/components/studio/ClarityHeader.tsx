@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { Calculator, Hand, Info, Lightbulb } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { VisualSpec } from '../../types/visual-spec';
 import {
@@ -59,25 +58,20 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
       className="mk-card mk-clarity-banner"
       data-clarity-archetype={spec.archetype}
       style={{
-        background: 'rgba(102, 217, 239, 0.05)',
-        borderColor: 'rgba(102, 217, 239, 0.25)',
+        background: 'var(--mk-bg-deep)',
+        borderColor: 'var(--mk-border)',
+        borderLeft: '3px solid var(--mk-cyan)',
         padding: '10px 12px',
       }}
     >
       {/* Layer 1: Core Intuition */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-        <Lightbulb
-          size={15}
-          style={{ color: 'var(--mk-yellow)', flexShrink: 0, marginTop: 2 }}
-        />
-        <div style={{ fontSize: 12.2, lineHeight: 1.55 }}>
-          <strong style={{ color: 'var(--mk-yellow)' }}>
-            {t(lang, 'clarityIntuition')}:{' '}
-          </strong>
-          <span style={{ color: 'var(--mk-fg)' }}>
-            {lang === 'vi' ? clarity.intuitionVi : clarity.intuitionEn}
-          </span>
-        </div>
+      <div style={{ fontSize: 12.2, lineHeight: 1.55 }}>
+        <strong style={{ color: 'var(--mk-yellow)' }}>
+          {t(lang, 'clarityIntuition')}:{' '}
+        </strong>
+        <span style={{ color: 'var(--mk-fg)' }}>
+          {lang === 'vi' ? clarity.intuitionVi : clarity.intuitionEn}
+        </span>
       </div>
 
       {/* Layer 2: Live Numeric Substitution Strip */}
@@ -87,8 +81,8 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
           style={{
             marginTop: 8,
             padding: '6px 9px',
-            borderRadius: 7,
-            background: 'var(--mk-bg-input)',
+            borderRadius: 4,
+            background: 'var(--mk-bg-canvas)',
             border: '1px solid var(--mk-border)',
             display: 'flex',
             flexWrap: 'wrap',
@@ -97,16 +91,7 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
             fontSize: 11.5,
           }}
         >
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              color: 'var(--mk-cyan)',
-              fontWeight: 600,
-            }}
-          >
-            <Calculator size={12} />
+          <span style={{ color: 'var(--mk-cyan)', fontWeight: 600 }}>
             {t(lang, 'clarityLiveEval')}:
           </span>
           <span style={{ color: 'var(--mk-fg)' }}>
@@ -131,12 +116,7 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
               }}
             >
               | ∂/∂{liveSub.xVar} = {liveSub.slope >= 0 ? '+' : ''}
-              {Number(liveSub.slope.toFixed(3))}{' '}
-              {Math.abs(liveSub.slope) < 0.02
-                ? '(● Cực trị)'
-                : liveSub.slope > 0
-                  ? '(↗)'
-                  : '(↘)'}
+              {Number(liveSub.slope.toFixed(3))}
             </span>
           )}
         </div>
@@ -146,16 +126,12 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
       {sampleNote && (
         <div
           style={{
-            marginTop: 7,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
+            marginTop: 6,
             fontSize: 11.2,
             color: 'var(--mk-purple)',
           }}
         >
-          <Info size={12} style={{ flexShrink: 0 }} />
-          <span>{sampleNote}</span>
+          {sampleNote}
         </div>
       )}
 
@@ -164,19 +140,15 @@ export const ClarityHeader: React.FC<ClarityHeaderProps> = ({
         style={{
           marginTop: 7,
           paddingTop: 6,
-          borderTop: '1px solid rgba(248, 248, 242, 0.07)',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 6,
+          borderTop: '1px solid var(--mk-border)',
           fontSize: 11.5,
-          color: 'var(--mk-cyan)',
+          color: 'var(--mk-fg-muted)',
         }}
       >
-        <Hand size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>
-          <strong>{t(lang, 'clarityTryNow')}: </strong>
-          {lang === 'vi' ? clarity.interactiveTipVi : clarity.interactiveTipEn}
-        </span>
+        <strong style={{ color: 'var(--mk-cyan)' }}>
+          {t(lang, 'clarityTryNow')}:{' '}
+        </strong>
+        {lang === 'vi' ? clarity.interactiveTipVi : clarity.interactiveTipEn}
       </div>
     </div>
   );

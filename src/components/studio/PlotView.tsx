@@ -1,6 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
-import { Download, ZoomIn, ZoomOut } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { PlotSpec } from '../../types/visual-spec';
 import {
@@ -311,15 +310,15 @@ const PlotCanvasInner: React.FC<{
             >
               {computed.sgd.status === 'diverging'
                 ? lang === 'vi'
-                  ? '⚠ Phân kỳ (η quá lớn!)'
-                  : '⚠ Diverging (η too large!)'
+                  ? 'Phân kỳ (η quá lớn)'
+                  : 'Diverging (η too large)'
                 : computed.sgd.status === 'oscillating'
                   ? lang === 'vi'
-                    ? '⚡ Dao động qua đáy'
-                    : '⚡ Oscillating across minimum'
+                    ? 'Dao động qua đáy'
+                    : 'Oscillating across minimum'
                   : lang === 'vi'
-                    ? '✓ Hội tụ êm về đáy'
-                    : '✓ Smoothly converging'}
+                    ? 'Hội tụ êm về đáy'
+                    : 'Smoothly converging'}
             </span>
           )}
         </div>
@@ -327,30 +326,29 @@ const PlotCanvasInner: React.FC<{
         <div style={{ display: 'flex', gap: 4 }}>
           <button
             type="button"
-            className="mk-btn"
-            style={{ padding: '4px 6px' }}
+            className="mk-btn mk-mono"
+            style={{ padding: '2px 7px', fontSize: 12 }}
             onClick={() => setZoomFactor((z) => Math.max(0.25, z * 0.75))}
             title="Zoom In"
           >
-            <ZoomIn size={13} />
+            +
           </button>
           <button
             type="button"
-            className="mk-btn"
-            style={{ padding: '4px 6px' }}
+            className="mk-btn mk-mono"
+            style={{ padding: '2px 7px', fontSize: 12 }}
             onClick={() => setZoomFactor((z) => Math.min(4, z * 1.33))}
             title="Zoom Out"
           >
-            <ZoomOut size={13} />
+            −
           </button>
           <button
             type="button"
-            className="mk-btn"
-            style={{ padding: '4px 8px', fontSize: 11 }}
+            className="mk-btn mk-mono"
+            style={{ padding: '2px 8px', fontSize: 11 }}
             onClick={downloadSvg}
           >
-            <Download size={12} />
-            <span>{t(lang, 'exportSvg')}</span>
+            {t(lang, 'exportSvg')}
           </button>
         </div>
       </div>
@@ -361,9 +359,9 @@ const PlotCanvasInner: React.FC<{
         style={{
           width: '100%',
           height: 'auto',
-          background: '#181915',
-          borderRadius: 9,
-          border: '1px solid rgba(248,248,242,0.1)',
+          background: '#1e1f1c',
+          borderRadius: 4,
+          border: '1px solid #3e3d32',
           cursor: 'crosshair',
         }}
         onMouseMove={(e) => {
@@ -384,13 +382,6 @@ const PlotCanvasInner: React.FC<{
               height={height - pad.top - pad.bottom}
             />
           </clipPath>
-          <filter id="mk-curve-glow" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="2.0" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
         {/* Grid lines */}
@@ -470,9 +461,8 @@ const PlotCanvasInner: React.FC<{
               d={lineGen(c.pts) ?? ''}
               fill="none"
               stroke={c.spec.color}
-              strokeWidth={c.spec.isDerivative ? 1.9 : 2.6}
+              strokeWidth={c.spec.isDerivative ? 1.8 : 2.4}
               strokeDasharray={c.spec.dashed ? '6 4' : undefined}
-              filter={c.spec.isDerivative ? undefined : 'url(#mk-curve-glow)'}
             />
           ))}
 
@@ -814,18 +804,17 @@ const Surface3DAndContour: React.FC<{
         </span>
         <button
           type="button"
-          className="mk-btn"
-          style={{ padding: '4px 8px', fontSize: 11 }}
+          className="mk-btn mk-mono"
+          style={{ padding: '2px 8px', fontSize: 11 }}
           onClick={onExportSvg}
         >
-          <Download size={12} />
-          <span>{t(lang, 'exportSvg')}</span>
+          {t(lang, 'exportSvg')}
         </button>
       </div>
       <svg
         ref={svgRef}
         viewBox="0 0 440 285"
-        style={{ width: '100%', background: '#181915', borderRadius: 9, cursor: 'grab' }}
+        style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32', cursor: 'grab' }}
         onMouseDown={(e) => {
           dragRef.current = { x: e.clientX, y: e.clientY };
         }}

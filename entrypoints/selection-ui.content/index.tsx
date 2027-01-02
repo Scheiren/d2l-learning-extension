@@ -65,18 +65,18 @@ export default defineContentScript({
           chip.className = 'd2l-mk-topic-chip';
           chip.style.cssText = [
             'margin-left: 10px',
-            'padding: 2px 9px',
-            'font-size: 11.5px',
+            'padding: 2px 8px',
+            'font-size: 11px',
             'font-weight: 600',
             'font-family: Inter, Segoe UI, sans-serif',
-            'border-radius: 999px',
-            'border: 1px solid rgba(102, 217, 239, 0.4)',
-            'background: rgba(30, 31, 28, 0.85)',
+            'border-radius: 4px',
+            'border: 1px solid #3e3d32',
+            'background: #1e1f1c',
             'color: #66d9ef',
             'cursor: pointer',
             'vertical-align: middle',
-            'opacity: 0.78',
-            'transition: opacity 0.15s ease, transform 0.1s ease',
+            'opacity: 0.85',
+            'transition: border-color 0.12s ease, opacity 0.12s ease',
           ].join(';');
           chip.addEventListener('mouseenter', () => {
             if (chip) chip.style.opacity = '1';
@@ -447,7 +447,7 @@ export default defineContentScript({
                   }
                 }}
               >
-                ✨ {t(lang, 'basketAction')} ({basketItems.length})
+                {t(lang, 'basketAction')} ({basketItems.length})
               </button>
             </div>
           )}

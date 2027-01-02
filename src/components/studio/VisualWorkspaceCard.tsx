@@ -1,15 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Bookmark,
-  Bot,
-  Network,
-  Pin,
-  Sparkles,
-  Table2,
-  TrendingUp,
-  X,
-  Zap,
-} from 'lucide-react';
 import type { SelectionBundle } from '../../types/selection';
 import type { LanguageCode } from '../../types/settings';
 import type { StudioTab, VisualSpec } from '../../types/visual-spec';
@@ -84,16 +73,16 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
 
   const badgeLabel =
     spec.sourceBadge === 'gemini-ai'
-      ? 'Gemini Free AI'
+      ? 'Gemini AI'
       : spec.sourceBadge === 'ollama-ai'
-        ? 'Local Ollama AI'
+        ? 'Local Ollama'
         : spec.sourceBadge === 'd2l-preset'
-          ? 'D2L Interactive Model'
-          : 'Local Math AST (<50ms)';
+          ? 'D2L Model'
+          : 'Local AST';
 
   return (
     <div className={compactInline ? 'mk-inline-card' : undefined}>
-      {/* Title, Badges, Meaningful Formulas & Actions */}
+      {/* Title, Metadata, Formulas & Actions */}
       <div className="mk-card">
         <div
           style={{
@@ -104,24 +93,15 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
           }}
         >
           <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
               <span
                 className={`mk-badge ${spec.sourceBadge.endsWith('-ai') ? 'mk-badge-ai' : ''}`}
               >
-                {spec.sourceBadge.endsWith('-ai') ? (
-                  <Sparkles size={11} />
-                ) : (
-                  <Zap size={11} />
-                )}
-                <span>{badgeLabel}</span>
+                {badgeLabel}
               </span>
               <span
                 className="mk-badge"
-                style={{
-                  color: 'var(--mk-green)',
-                  borderColor: 'rgba(166,226,46,0.32)',
-                  background: 'rgba(166,226,46,0.1)',
-                }}
+                style={{ color: 'var(--mk-green)' }}
               >
                 {selection.mode.toUpperCase()}
               </span>
@@ -129,7 +109,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             <div
               style={{
                 fontWeight: 700,
-                fontSize: 14.5,
+                fontSize: 14,
                 letterSpacing: '-0.01em',
                 color: 'var(--mk-fg)',
               }}
@@ -142,11 +122,11 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             <button
               type="button"
               className="mk-btn"
-              style={{ padding: '4px 6px' }}
+              style={{ padding: '2px 7px', fontFamily: 'var(--mk-font-mono)' }}
               onClick={onCloseInline}
-              title="Remove pinned card"
+              title="Close"
             >
-              <X size={13} />
+              ×
             </button>
           )}
         </div>
@@ -171,7 +151,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
               display: 'flex',
               flexWrap: 'wrap',
               gap: 6,
-              marginTop: 11,
+              marginTop: 10,
               paddingTop: 9,
               borderTop: '1px solid var(--mk-border)',
             }}
@@ -183,12 +163,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
                 disabled={aiLoading}
                 onClick={onRequestAiEnhance}
               >
-                <Bot size={13} />
-                <span>
-                  {aiLoading
-                    ? t(lang, 'aiEnhancing')
-                    : t(lang, 'aiEnhance').replace(/^🤖\s*/, '')}
-                </span>
+                {aiLoading ? t(lang, 'aiEnhancing') : t(lang, 'aiEnhance')}
               </button>
             )}
             {onPinToPage && (
@@ -197,8 +172,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
                 className="mk-btn"
                 onClick={() => onPinToPage(paramValues)}
               >
-                <Pin size={13} />
-                <span>{t(lang, 'pinToPage').replace(/^📌\s*/, '')}</span>
+                {t(lang, 'pinToPage')}
               </button>
             )}
             {onSaveNote && (
@@ -207,8 +181,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
                 className="mk-btn"
                 onClick={() => onSaveNote(paramValues)}
               >
-                <Bookmark size={13} />
-                <span>{t(lang, 'saveNotebook').replace(/^💾\s*/, '')}</span>
+                {t(lang, 'saveNotebook')}
               </button>
             )}
           </div>
@@ -233,7 +206,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         }}
       />
 
-      {/* Adaptive Modality Switcher (Only renders tabs relevant to this concept!) */}
+      {/* Adaptive Modality Switcher */}
       <div
         className="mk-tabs"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
@@ -244,8 +217,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             className={`mk-tab ${activeTab === 'plot' ? 'active' : ''}`}
             onClick={() => setActiveTab('plot')}
           >
-            <TrendingUp size={13} />
-            <span>{t(lang, 'tabPlot')}</span>
+            {t(lang, 'tabPlot')}
           </button>
         )}
         {tabs.includes('table') && (
@@ -254,8 +226,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             className={`mk-tab ${activeTab === 'table' ? 'active' : ''}`}
             onClick={() => setActiveTab('table')}
           >
-            <Table2 size={13} />
-            <span>{t(lang, 'tabTable')}</span>
+            {t(lang, 'tabTable')}
           </button>
         )}
         {tabs.includes('diagram') && (
@@ -264,8 +235,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
             onClick={() => setActiveTab('diagram')}
           >
-            <Network size={13} />
-            <span>{t(lang, 'tabDiagram')}</span>
+            {t(lang, 'tabDiagram')}
           </button>
         )}
       </div>

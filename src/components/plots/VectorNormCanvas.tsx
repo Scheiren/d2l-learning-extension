@@ -95,9 +95,9 @@ export const VectorNormCanvas: React.FC<VectorNormCanvasProps> = ({
         viewBox={`0 0 440 ${size}`}
         style={{
           width: '100%',
-          background: '#181915',
-          borderRadius: 9,
-          border: '1px solid rgba(248,248,242,0.1)',
+          background: '#1e1f1c',
+          borderRadius: 4,
+          border: '1px solid #3e3d32',
         }}
       >
         <defs>

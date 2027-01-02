@@ -51,7 +51,7 @@ export const DiagramView: React.FC<DiagramViewProps> = ({
           className={`mk-subtab ${mode === 'tensor' ? 'active' : ''}`}
           onClick={() => setMode('tensor')}
         >
-          ▦ {t(lang, 'subTabTensor')}
+          {t(lang, 'subTabTensor')}
         </button>
         {diagram.compGraph && (
           <button
@@ -59,7 +59,7 @@ export const DiagramView: React.FC<DiagramViewProps> = ({
             className={`mk-subtab ${mode === 'comp-graph' ? 'active' : ''}`}
             onClick={() => setMode('comp-graph')}
           >
-            ∂ {t(lang, 'subTabCompGraph')}
+            {t(lang, 'subTabCompGraph')}
           </button>
         )}
         {diagram.mermaid && (
@@ -68,7 +68,7 @@ export const DiagramView: React.FC<DiagramViewProps> = ({
             className={`mk-subtab ${mode === 'mermaid' ? 'active' : ''}`}
             onClick={() => setMode('mermaid')}
           >
-            ⬡ {t(lang, 'subTabFlow')}
+            {t(lang, 'subTabFlow')}
           </button>
         )}
       </div>

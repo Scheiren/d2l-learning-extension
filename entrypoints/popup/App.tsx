@@ -1,13 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Bot,
-  Code2,
-  Eye,
-  Focus,
-  Image,
-  Palette,
-  Sparkles,
-} from 'lucide-react';
 import { t } from '../../src/i18n/messages';
 import {
   getSettings,
@@ -65,19 +56,13 @@ export const PopupApp: React.FC = () => {
     <div
       className="mk-studio-root"
       data-studio-theme={settings.theme}
-      style={{ minHeight: 'auto', width: 356 }}
+      style={{ minHeight: 'auto', width: 350 }}
     >
-      <div className="mk-prism-bar" />
       <header className="mk-topbar">
-        <div className="mk-brand">
-          <span className="mk-brand-mark">
-            <Sparkles size={13} />
-          </span>
-          <div>
-            <div className="mk-brand-title">{t(lang, 'appTitle')}</div>
-            <div style={{ fontSize: 10.5, color: 'var(--mk-fg-muted)' }}>
-              {t(lang, 'appSubtitle')}
-            </div>
+        <div>
+          <div className="mk-brand-title">{t(lang, 'appTitle')}</div>
+          <div style={{ fontSize: 11, color: 'var(--mk-fg-muted)' }}>
+            {t(lang, 'appSubtitle')}
           </div>
         </div>
 
@@ -103,28 +88,25 @@ export const PopupApp: React.FC = () => {
         <button
           type="button"
           className="mk-btn mk-btn-primary"
-          style={{ width: '100%', justifyContent: 'center', padding: '9px 12px' }}
+          style={{ width: '100%', padding: '8px 12px' }}
           onClick={() => void openStudio()}
         >
-          <Sparkles size={14} />
-          <span>{t(lang, 'openStudio')} (Alt+V)</span>
+          {t(lang, 'openStudio')} (Alt+V)
         </button>
 
-        {/* Visual Theme Swatch Picker */}
+        {/* Theme & Workspace Controls */}
         <div className="mk-card" style={{ marginBottom: 0 }}>
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 11.5,
+              fontSize: 11,
               color: 'var(--mk-cyan)',
-              fontWeight: 600,
-              marginBottom: 8,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              marginBottom: 7,
             }}
           >
-            <Palette size={13} />
-            <span>{t(lang, 'themeLabel')}</span>
+            {t(lang, 'themeLabel')}
           </div>
           <div className="mk-swatch-grid">
             {THEME_SWATCHES.map((sw) => (
@@ -144,21 +126,18 @@ export const PopupApp: React.FC = () => {
             ))}
           </div>
 
-          {/* Segmented Framework Lock */}
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 11.5,
+              fontSize: 11,
               color: 'var(--mk-orange)',
-              fontWeight: 600,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
               marginTop: 12,
               marginBottom: 6,
             }}
           >
-            <Code2 size={13} />
-            <span>{t(lang, 'frameworkLock')}</span>
+            {t(lang, 'frameworkLock')}
           </div>
           <div className="mk-segmented">
             {FRAMEWORKS.map((fw) => (
@@ -173,22 +152,18 @@ export const PopupApp: React.FC = () => {
             ))}
           </div>
 
-          {/* Tactile Toggle Switches */}
           <div style={{ marginTop: 10 }}>
             <ToggleRow
-              icon={<Image size={13} />}
               label={t(lang, 'svgSmartDark')}
               checked={settings.svgSmartDark}
               onToggle={() => update({ svgSmartDark: !settings.svgSmartDark })}
             />
             <ToggleRow
-              icon={<Focus size={13} />}
               label={t(lang, 'focusMode')}
               checked={settings.focusMode}
               onToggle={() => update({ focusMode: !settings.focusMode })}
             />
             <ToggleRow
-              icon={<Eye size={13} />}
               label={t(lang, 'selectionBadges')}
               checked={settings.selectionBadgesEnabled}
               onToggle={() =>
@@ -202,17 +177,15 @@ export const PopupApp: React.FC = () => {
         <div className="mk-card" style={{ marginBottom: 0 }}>
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 11.5,
+              fontSize: 11,
               color: 'var(--mk-purple)',
-              fontWeight: 600,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
               marginBottom: 6,
             }}
           >
-            <Bot size={13} />
-            <span>{t(lang, 'aiSettings')}</span>
+            {t(lang, 'aiSettings')}
           </div>
           <select
             className="mk-select"
@@ -231,11 +204,10 @@ export const PopupApp: React.FC = () => {
 };
 
 const ToggleRow: React.FC<{
-  icon: React.ReactNode;
   label: string;
   checked: boolean;
   onToggle: () => void;
-}> = ({ icon, label, checked, onToggle }) => (
+}> = ({ label, checked, onToggle }) => (
   <div
     className="mk-toggle-row"
     role="switch"
@@ -249,10 +221,7 @@ const ToggleRow: React.FC<{
       }
     }}
   >
-    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
-      <span style={{ color: 'var(--mk-fg-muted)', display: 'inline-flex' }}>{icon}</span>
-      <span>{label}</span>
-    </div>
+    <span style={{ fontSize: 12 }}>{label}</span>
     <span className={`mk-switch ${checked ? 'on' : ''}`}>
       <span className="mk-switch-knob" />
     </span>

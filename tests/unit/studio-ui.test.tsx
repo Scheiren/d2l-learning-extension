@@ -9,19 +9,19 @@ describe('SidePanel Visual Learning Studio UI Integration', () => {
 
     // Default language is VI
     expect(
-      screen.getByText(/Chọn công thức hoặc chủ đề trên trang d2l.ai/i),
+      screen.getByText(/Chọn công thức hoặc chủ đề trên d2l.ai/i),
     ).toBeDefined();
 
     // Click EN button in bilingual toggle
     fireEvent.click(screen.getByText('EN'));
     expect(
-      await screen.findByText(/Select a formula, group, or topic on d2l.ai/i),
+      await screen.findByText(/Select a formula or topic on d2l.ai/i),
     ).toBeDefined();
 
     // Switch back to VI
     fireEvent.click(screen.getByText('VI'));
     expect(
-      await screen.findByText(/Chọn công thức hoặc chủ đề trên trang d2l.ai/i),
+      await screen.findByText(/Chọn công thức hoặc chủ đề trên d2l.ai/i),
     ).toBeDefined();
 
     // Click Calculus Derivative Demo -> renders PlotView, Sliders, TableView & Autograd DAG

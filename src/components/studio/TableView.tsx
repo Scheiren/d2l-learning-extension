@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Plus } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { VisualSpec } from '../../types/visual-spec';
 import {
@@ -108,8 +107,7 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
           style={{ padding: '4px 9px', fontSize: 11 }}
           onClick={() => void copyMd()}
         >
-          {copied ? <Check size={12} /> : <Copy size={12} />}
-          <span>{copied ? 'Copied!' : t(lang, 'exportMarkdown')}</span>
+          {copied ? (lang === 'vi' ? 'Đã copy' : 'Copied') : t(lang, 'exportMarkdown')}
         </button>
       </div>
 
@@ -129,8 +127,7 @@ export const TableView: React.FC<TableViewProps> = ({ spec, paramValues, lang })
               style={{ flex: 1 }}
             />
             <button type="button" className="mk-btn mk-btn-primary" onClick={addCustomProbe}>
-              <Plus size={13} />
-              <span>{evaluated.xVar}</span>
+              + {evaluated.xVar}
             </button>
           </div>
 

@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { Scissors } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { CompGraphSpec } from '../../types/visual-spec';
 import { buildLiveComputationGraph } from '../../engine/tensor-sim';
@@ -142,8 +141,7 @@ export const ComputationGraphD3: React.FC<ComputationGraphD3Props> = ({
             }}
             onClick={() => setDetachActive((v) => !v)}
           >
-            <Scissors size={12} />
-            <span>{t(lang, 'detachToggle')}</span>
+            {t(lang, 'detachToggle')}
           </button>
         )}
       </div>

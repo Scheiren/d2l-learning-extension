@@ -1,15 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  BookMarked,
-  Bot,
-  Grid2x2,
-  Search,
-  Sigma,
-  Sparkles,
-  Trash2,
-  TrendingUp,
-} from 'lucide-react';
 import { buildVisualSpecFromSelection } from '../../src/engine/math-ast';
 import { t } from '../../src/i18n/messages';
 import {
@@ -326,13 +315,8 @@ export const SidePanelApp: React.FC = () => {
 
   return (
     <div className="mk-studio-root" data-studio-theme={settings.theme}>
-      <div className="mk-prism-bar" />
-
       <header className="mk-topbar">
         <div className="mk-brand">
-          <span className="mk-brand-mark">
-            <Sparkles size={13} />
-          </span>
           <span className="mk-brand-title">{t(lang, 'appTitle')}</span>
         </div>
 
@@ -357,9 +341,9 @@ export const SidePanelApp: React.FC = () => {
           <button
             type="button"
             className="mk-btn"
-            aria-label="🤖 AI"
+            aria-label="AI"
             style={{
-              padding: '4px 8px',
+              padding: '3px 8px',
               borderColor: showAiDrawer ? 'var(--mk-purple)' : undefined,
               color: settings.aiProvider !== 'none' ? 'var(--mk-purple)' : undefined,
             }}
@@ -368,15 +352,14 @@ export const SidePanelApp: React.FC = () => {
               setShowNotesDrawer(false);
             }}
           >
-            <Bot size={13} />
-            <span>AI</span>
+            AI
           </button>
 
           <button
             type="button"
             className="mk-btn"
             style={{
-              padding: '4px 8px',
+              padding: '3px 8px',
               borderColor: showNotesDrawer ? 'var(--mk-yellow)' : undefined,
             }}
             onClick={() => {
@@ -384,8 +367,7 @@ export const SidePanelApp: React.FC = () => {
               setShowAiDrawer(false);
             }}
           >
-            <BookMarked size={13} />
-            <span>{notes.length}</span>
+            {lang === 'vi' ? `Sổ (${notes.length})` : `Notes (${notes.length})`}
           </button>
         </div>
       </header>
@@ -394,9 +376,9 @@ export const SidePanelApp: React.FC = () => {
         <div
           style={{
             margin: '8px 12px 0',
-            padding: '7px 11px',
-            borderRadius: 8,
-            background: 'rgba(166, 226, 46, 0.14)',
+            padding: '7px 10px',
+            borderRadius: 4,
+            background: 'var(--mk-bg-deep)',
             border: '1px solid var(--mk-green)',
             color: 'var(--mk-green)',
             fontSize: 12,
@@ -411,21 +393,17 @@ export const SidePanelApp: React.FC = () => {
         {showAiDrawer && (
           <div
             className="mk-card"
-            style={{ borderColor: 'rgba(174, 129, 255, 0.45)' }}
+            style={{ borderColor: 'var(--mk-purple)' }}
           >
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
                 fontWeight: 700,
                 color: 'var(--mk-purple)',
                 marginBottom: 8,
-                fontSize: 12.5,
+                fontSize: 12,
               }}
             >
-              <Bot size={14} />
-              <span>{t(lang, 'aiSettings')}</span>
+              {t(lang, 'aiSettings')}
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
@@ -490,8 +468,7 @@ export const SidePanelApp: React.FC = () => {
                       className="mk-btn"
                       onClick={() => void handleDetectOllama()}
                     >
-                      <Search size={13} />
-                      <span>{t(lang, 'detectModels')}</span>
+                      {t(lang, 'detectModels')}
                     </button>
                   </div>
 
@@ -568,21 +545,16 @@ export const SidePanelApp: React.FC = () => {
         )}
 
         {showNotesDrawer && (
-          <div className="mk-card" style={{ borderColor: 'rgba(230,219,116,0.4)' }}>
+          <div className="mk-card" style={{ borderColor: 'var(--mk-yellow)' }}>
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
                 fontWeight: 700,
                 color: 'var(--mk-yellow)',
                 marginBottom: 8,
+                fontSize: 12,
               }}
             >
-              <BookMarked size={14} />
-              <span>
-                {t(lang, 'savedNotes')} ({notes.length})
-              </span>
+              {t(lang, 'savedNotes')} ({notes.length})
             </div>
             {notes.length === 0 ? (
               <div style={{ color: 'var(--mk-fg-muted)', fontSize: 12 }}>
@@ -633,12 +605,12 @@ export const SidePanelApp: React.FC = () => {
                     <button
                       type="button"
                       className="mk-btn"
-                      style={{ padding: '4px 6px', color: 'var(--mk-pink)' }}
+                      style={{ padding: '2px 7px', color: 'var(--mk-pink)' }}
                       onClick={() =>
                         void deleteSavedNote(n.id).then(setNotes)
                       }
                     >
-                      <Trash2 size={12} />
+                      ×
                     </button>
                   </div>
                 ))}
@@ -663,17 +635,13 @@ export const SidePanelApp: React.FC = () => {
           <div className="mk-card">
             <div
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 13.5,
                 color: 'var(--mk-green)',
                 marginBottom: 8,
               }}
             >
-              <Sparkles size={15} />
-              <span>{t(lang, 'emptyStateTitle')}</span>
+              {t(lang, 'emptyStateTitle')}
             </div>
             <pre
               style={{
@@ -702,78 +670,33 @@ export const SidePanelApp: React.FC = () => {
                 ? 'Trải nghiệm nhanh 3 bài học D2L mẫu'
                 : 'Try 3 interactive D2L lesson presets'}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {DEMO_BUNDLES.map((d) => (
                 <button
                   key={d.bundle.id}
                   type="button"
                   className="mk-demo-btn"
+                  style={{
+                    borderLeft: `3px solid ${
+                      d.kind === 'tensor'
+                        ? 'var(--mk-cyan)'
+                        : d.kind === 'plot'
+                          ? 'var(--mk-green)'
+                          : 'var(--mk-orange)'
+                    }`,
+                  }}
                   onClick={() => loadSelection(d.bundle)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-                    <span
-                      style={{
-                        color:
-                          d.kind === 'tensor'
-                            ? 'var(--mk-cyan)'
-                            : d.kind === 'plot'
-                              ? 'var(--mk-green)'
-                              : 'var(--mk-orange)',
-                        marginTop: 2,
-                      }}
-                    >
-                      {d.kind === 'tensor' ? (
-                        <Grid2x2 size={15} />
-                      ) : d.kind === 'plot' ? (
-                        <TrendingUp size={15} />
-                      ) : (
-                        <Sigma size={15} />
-                      )}
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 12.5 }}>
-                        {lang === 'vi' ? d.labelVi : d.labelEn}
-                      </div>
-                      <div style={{ fontSize: 11, color: 'var(--mk-fg-muted)' }}>
-                        {lang === 'vi' ? d.subVi : d.subEn}
-                      </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 12.5 }}>
+                      {lang === 'vi' ? d.labelVi : d.labelEn}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--mk-fg-muted)' }}>
+                      {lang === 'vi' ? d.subVi : d.subEn}
                     </div>
                   </div>
-                  <ArrowRight size={14} style={{ color: 'var(--mk-comment)', flexShrink: 0 }} />
                 </button>
               ))}
-              {settings.aiProvider !== 'none' && (
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 8,
-                    padding: '7px 9px',
-                    borderRadius: 7,
-                    background: 'var(--mk-bg-input)',
-                    border: '1px solid var(--mk-border)',
-                    cursor: 'pointer',
-                    fontSize: 11.5,
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={settings.autoAiFallback}
-                    onChange={(e) =>
-                      updateSettings({ autoAiFallback: e.target.checked })
-                    }
-                    style={{ marginTop: 2, accentColor: 'var(--mk-purple)' }}
-                  />
-                  <div>
-                    <div style={{ color: 'var(--mk-fg)', fontWeight: 600 }}>
-                      {t(lang, 'autoAiFallback')}
-                    </div>
-                    <div style={{ color: 'var(--mk-muted)', fontSize: 10.5, marginTop: 2 }}>
-                      {t(lang, 'autoAiFallbackHint')}
-                    </div>
-                  </div>
-                </label>
-              )}
             </div>
           </div>
         )}

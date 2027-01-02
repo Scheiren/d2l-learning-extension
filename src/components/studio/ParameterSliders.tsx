@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Pause, Play, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { LanguageCode } from '../../types/settings';
 import type { ParameterSpec } from '../../types/visual-spec';
 import { t } from '../../i18n/messages';
@@ -63,42 +62,36 @@ export const ParameterSliders: React.FC<ParameterSlidersProps> = ({
       >
         <span
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
             fontWeight: 700,
-            fontSize: 12,
+            fontSize: 11.5,
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em',
             color: 'var(--mk-yellow)',
           }}
         >
-          <SlidersHorizontal size={13} />
-          <span>{t(lang, 'slidersTitle')}</span>
+          {t(lang, 'slidersTitle')}
         </span>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 5 }}>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '3px 8px', fontSize: 11 }}
+            style={{ padding: '2px 8px', fontSize: 11 }}
             onClick={() =>
               setSweepingParam((prev) => (prev ? null : parameters[0].name))
             }
           >
-            {sweepingParam ? <Pause size={11} /> : <Play size={11} />}
-            <span>
-              {sweepingParam ? t(lang, 'stopSweep') : t(lang, 'playSweep')}
-            </span>
+            {sweepingParam ? t(lang, 'stopSweep') : t(lang, 'playSweep')}
           </button>
           <button
             type="button"
             className="mk-btn"
-            style={{ padding: '3px 8px', fontSize: 11 }}
+            style={{ padding: '2px 8px', fontSize: 11 }}
             onClick={() => {
               setSweepingParam(null);
               onReset();
             }}
           >
-            <RotateCcw size={11} />
-            <span>{t(lang, 'resetParams')}</span>
+            {t(lang, 'resetParams')}
           </button>
         </div>
       </div>

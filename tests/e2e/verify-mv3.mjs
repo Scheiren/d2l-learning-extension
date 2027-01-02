@@ -173,7 +173,7 @@ try {
   console.log('✓ Live Tables, Tensor Grid & Mermaid Flowchart verified under MV3 CSP');
 
   // Test AI Settings Drawer (Gemini Free Tier + Local Ollama + Auto-AI Fallback toggle)
-  await sidePanel.getByRole('button', { name: '🤖 AI', exact: true }).click();
+  await sidePanel.getByRole('button', { name: 'AI', exact: true }).click();
   const aiSelectText = await sidePanel.textContent('body');
   assert.ok(
     aiSelectText?.includes('Gemini API (Free Tier)') &&

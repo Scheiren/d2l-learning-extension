@@ -71,7 +71,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
           </span>
         </div>
 
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 165" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 165" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           {rows.map((r, i) => {
             const y = 24 + i * 48;
             const barW = Math.max(4, r.prob * 255);
@@ -140,7 +140,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
             : `Per 10,000 tested: ${per10kTp} True Positives vs ${per10kFp} False Positives → Actual Disease P(D|+) = ${(posterior * 100).toFixed(1)}%`}
         </div>
 
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 190" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 190" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           {bars.map((b, i) => {
             const y = 18 + i * 42;
             const barW = Math.max(4, Math.min(1, b.val) * 225);
@@ -181,7 +181,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
           <span style={{ color: '#66d9ef' }}>■ Exponent (Dải số)</span>
           <span style={{ color: '#a6e22e' }}>■ Mantissa (Độ chính xác)</span>
         </div>
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 215" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 215" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           {dtypes.map((d, i) => {
             const y = 18 + i * 38;
             const wSign = Math.max(5, d.sign * pxPerBit);
@@ -241,11 +241,11 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
           >
             {saturated
               ? lang === 'vi'
-                ? '⚠ Unscaled bị bão hoà (>98%)!'
-                : '⚠ Unscaled saturated (>98%)!'
+                ? 'Unscaled bão hoà (>98%)'
+                : 'Unscaled saturated (>98%)'
               : lang === 'vi'
-                ? '✓ Phân bổ mượt'
-                : '✓ Smooth distribution'}
+                ? 'Phân bổ mượt'
+                : 'Smooth distribution'}
           </span>
         </div>
 
@@ -254,7 +254,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
           <span style={{ color: '#f92672' }}>■ Unscaled (QKᵀ)</span>
         </div>
 
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 205" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 205" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           {scaledWeights.map((sw, i) => {
             const uw = unscaledWeights[i];
             const y = 16 + i * 46;
@@ -305,7 +305,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
             Mean: {rawMean.toFixed(2)} → {outMean.toFixed(2)}
           </span>
         </div>
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 185" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 185" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           {kept.map((u, i) => {
             const x = 22 + i * 68;
             const barH = Math.min(115, u.out * 38);
@@ -354,7 +354,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
             {H}×{H} → {O}×{O}
           </span>
         </div>
-        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 210" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+        <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 210" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
           <text x={20} y={18} fill="#66d9ef" fontSize="11" fontWeight="bold" fontFamily="monospace">
             Input ({H}×{H}) + Pad ({p})
           </text>
@@ -430,7 +430,7 @@ export const ProbabilityBarPlot: React.FC<ProbabilityBarPlotProps> = ({
 
   return (
     <div className="mk-card">
-      <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 235" style={{ width: '100%', background: '#181915', borderRadius: 9 }}>
+      <svg role="img" aria-label="Probability and Distribution Bar Plot" viewBox="0 0 440 235" style={{ width: '100%', background: '#1e1f1c', borderRadius: 4, border: '1px solid #3e3d32' }}>
         <line x1={44} x2={420} y1={toY(p)} y2={toY(p)} stroke="#e6db74" strokeDasharray="5 4" />
         <path d={upperBand} fill="none" stroke="rgba(102,217,239,0.55)" strokeDasharray="3 3" />
         <path d={lowerBand} fill="none" stroke="rgba(102,217,239,0.55)" strokeDasharray="3 3" />

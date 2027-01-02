@@ -2,6 +2,13 @@
 
 All notable changes to **D2L Monokai & Visual Learning Studio** are documented here.
 
+## [1.0.4] - 2027-01-02
+
+### Flat Authentic Monokai UI Redesign
+- **Exact Outer Monokai Palette Parity (Zero Gradients):** Removed the rainbow prism bar, gradient brand badge, neon SVG blur glows (`feGaussianBlur`), and glowing box-shadows. Aligned SidePanel, Popup, and SVG canvases 1-to-1 with the outer `d2l.ai` Monokai theme (`#272822` base, `#1e1f1c` deep/code surface, `#2d2e27` card, `#3e3d32` borders; plus `Monokai Pro #221f22` and `Light #ffffff`).
+- **Icon & Emoji Cleanup:** Removed all decorative `lucide-react` icons and UI emojis across Topbar, Popup, Tabs, Sub-tabs, Sliders, ClarityHeader, Tables, Diagrams, and on-page topic chips — replacing them with crisp, flat Monokai typography and clean sharp borders (`4px`–`6px` radius).
+- **Fixed Duplicate Checkbox:** Removed an accidental duplicate `autoAiFallback` checkbox in the SidePanel empty-state view.
+
 ## [1.0.3] - 2026-12-31
 
 ### Full Deep Learning Offline Engine (Chapters 1–12 — Zero AI Clicks Needed)
