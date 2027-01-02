@@ -264,8 +264,9 @@ try {
     if (mockServer) mockServer.close();
   }
 
-  // 4. Verify Popup UI under real MV3 CSP
+  // 4. Verify Popup UI + Live Theme Switching (Classic -> Pro -> Light) across Popup, SidePanel & d2l.ai
   const popup = await context.newPage();
+  await popup.setViewportSize({ width: 360, height: 500 });
   popup.on('pageerror', (err) => errors.push(`popup: ${err.message}`));
   await popup.goto(`chrome-extension://${extId}/popup.html`, {
     waitUntil: 'domcontentloaded',
@@ -273,7 +274,40 @@ try {
   await popup.waitForTimeout(300);
   const popupText = await popup.textContent('body');
   assert.ok(popupText?.includes('D2L Monokai Studio'), 'Expected Popup title');
-  console.log('✓ Popup Quick Controls verified');
+
+  // Switch to Monokai Pro (#221f22)
+  await popup.getByRole('button', { name: 'Pro', exact: true }).click();
+  await popup.waitForTimeout(300);
+  const proBg = await sidePanel.evaluate(
+    () => getComputedStyle(document.querySelector('.mk-studio-root')).backgroundColor,
+  );
+  assert.equal(proBg, 'rgb(34, 31, 34)', `Expected Monokai Pro #221f22 on SidePanel, got ${proBg}`);
+  if (process.env.VERIFY_SHOT_DIR) {
+    fs.mkdirSync(process.env.VERIFY_SHOT_DIR, { recursive: true });
+    await sidePanel.setViewportSize({ width: 500, height: 860 });
+    await sidePanel.screenshot({ path: path.join(process.env.VERIFY_SHOT_DIR, 'verify-pro-sidepanel.png') });
+  }
+
+  // Switch to Light (#ffffff)
+  await popup.getByRole('button', { name: 'Light', exact: true }).click();
+  await popup.waitForTimeout(300);
+  const lightSideBg = await sidePanel.evaluate(
+    () => getComputedStyle(document.querySelector('.mk-studio-root')).backgroundColor,
+  );
+  const lightPopupBg = await popup.evaluate(
+    () => getComputedStyle(document.querySelector('.mk-studio-root')).backgroundColor,
+  );
+  const lightPageTheme = await d2lPage.evaluate(
+    () => document.documentElement.dataset.d2lTheme,
+  );
+  assert.equal(lightSideBg, 'rgb(255, 255, 255)', `Expected Light #ffffff on SidePanel, got ${lightSideBg}`);
+  assert.equal(lightPopupBg, 'rgb(255, 255, 255)', `Expected Light #ffffff on Popup, got ${lightPopupBg}`);
+  assert.equal(lightPageTheme, 'light', `Expected light theme on d2l.ai, got ${lightPageTheme}`);
+  if (process.env.VERIFY_SHOT_DIR) {
+    await popup.screenshot({ path: path.join(process.env.VERIFY_SHOT_DIR, 'verify-light-popup.png') });
+    await sidePanel.screenshot({ path: path.join(process.env.VERIFY_SHOT_DIR, 'verify-light-sidepanel.png') });
+  }
+  console.log('✓ Popup Quick Controls & Classic/Pro/Light live theme sync verified');
 
   assert.deepEqual(errors, [], `Unexpected page errors: ${errors.join('; ')}`);
   console.log('ALL MV3 BROWSER E2E CHECKS PASSED (0 CSP/page errors)!');
