@@ -6,13 +6,28 @@ export default defineConfig({
     esbuild: {
       charset: 'ascii',
     },
+    plugins: [
+      {
+        name: 'mv3-chrome-utf8-nonchar-guard',
+        generateBundle(_options, bundle) {
+          for (const item of Object.values(bundle)) {
+            if (item.type === 'chunk' && typeof item.code === 'string') {
+              item.code = item.code.replace(
+                /[\uFDD0-\uFDEF\uFFFE\uFFFF]/g,
+                (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`,
+              );
+            }
+          }
+        },
+      },
+    ],
   }),
   manifest: {
     name: 'D2L Monokai & Visual Learning Studio',
     short_name: 'D2L Studio',
     description:
       'Monokai Pro/Classic Dark Mode & Interactive Visual Learning Studio (Plots, Live Tables, Tensor/Computation Diagrams & Gemini/Ollama AI) for d2l.ai',
-    version: '1.1.0',
+    version: '1.2.0',
     permissions: ['storage', 'sidePanel', 'contextMenus'],
     host_permissions: [
       'https://d2l.ai/*',

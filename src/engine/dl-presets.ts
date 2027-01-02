@@ -227,9 +227,9 @@ export function matchDeepLearningPreset(bundle: SelectionBundle): VisualSpec | n
     };
   }
 
-  // 18. 2D Convolution, Cross-Correlation, Padding & Stride (Ch 7)
+  // 18. 2D Convolution, Cross-Correlation, Padding, Stride & Classic CNN Architectures (Ch 7/8)
   if (
-    /\b(convolutions? for images|cross-?correlation|padding and stride|receptive field|channels|conv2d|convolutional)\b/.test(
+    /\b(convolutions? for images|cross-?correlation|padding and stride|receptive field|channels|conv2d|convolutional|lenet|alexnet|vgg|googlenet|inception|network in network|\bnin\b|layer shapes)\b/.test(
       titleText,
     )
   ) {
@@ -412,8 +412,8 @@ export function matchDeepLearningPreset(bundle: SelectionBundle): VisualSpec | n
     };
   }
 
-  // 21. ResNet / Residual Connections (Ch 8.6)
-  if (/\b(residual|resnet|skip connection|highway)\b/.test(titleText)) {
+  // 21. ResNet / DenseNet / Residual Connections (Ch 8.6-8.7)
+  if (/\b(residual|resnet|densenet|skip connection|highway)\b/.test(titleText)) {
     return {
       archetype: 'scalar-function',
       availableTabs: ['plot', 'table', 'diagram'],
@@ -666,6 +666,73 @@ export function matchDeepLearningPreset(bundle: SelectionBundle): VisualSpec | n
   Ht --> Out["Output O_t = H_t·W_hq + b_q"]`,
           captionVi: 'Vòng lặp trạng thái ẩn RNN và chuỗi lan truyền BPTT',
           captionEn: 'RNN hidden state recurrence & BPTT chain',
+        },
+      },
+    };
+  }
+
+  // 25b. Beam Search & Length-Normalized Sequence Decoding (Ch 9/10)
+  if (/\b(beam search|beam width|greedy decoding|exhaustive search)\b/.test(titleText)) {
+    return {
+      archetype: 'scalar-function',
+      availableTabs: ['plot', 'table', 'diagram'],
+      primaryTab: 'plot',
+      titleVi: 'Beam Search — Phạt Độ dài L^α & Chi phí Tìm kiếm w·|V|',
+      titleEn: 'Beam Search — Length Penalty L^α & w·|V| Search Trade-off',
+      summaryVi:
+        'Beam Search giữ top-w tiền tố tốt nhất tại mỗi bước (độ phức tạp O(w·|V|·T)) và chuẩn hoá điểm log-xác suất bằng 1/L^α để không thiên vị câu quá ngắn.',
+      summaryEn:
+        'Beam Search retains the top-w prefixes per step (O(w·|V|·T)) and normalizes cumulative log-probabilities by 1/L^α to prevent short-sequence bias.',
+      clarity: {
+        intuitionVi:
+          'Vì log P(y_t) < 0, câu càng dài tổng điểm càng âm; chia cho L^α (thường α = 0.75) giúp câu dài đầy đủ ý nghĩa cạnh tranh công bằng với câu cụt.',
+        intuitionEn:
+          'Since each token adds negative log P < 0, unnormalized sums penalize longer sentences; dividing by L^α (α ≈ 0.75) balances length fairly.',
+        substitutionExpr: '(x * logp) / (x ^ alpha)',
+        substitutionLabel: 'Score(L)',
+        interactiveTipVi:
+          'So sánh đường xanh (đã chuẩn hoá L^α) với đường hồng (α = 0 chưa chuẩn hoá bị tụt dốc mạnh theo độ dài L); kéo α từ 0 → 1 để cảm nhận.',
+        interactiveTipEn:
+          'Compare length-normalized score (green, α=0.75) against raw cumulative log-prob (pink, α=0); sweep α from 0 to 1.',
+      },
+      sourceBadge: 'd2l-preset',
+      parameters: [
+        { name: 'alpha', labelLatex: '\\alpha', defaultValue: 0.75, min: 0, max: 1, step: 0.05 },
+        { name: 'logp', labelLatex: '\\overline{\\log P}', defaultValue: -0.6, min: -2.0, max: -0.1, step: 0.05 },
+        { name: 'w', labelLatex: 'w', defaultValue: 4, min: 1, max: 16, step: 1 },
+        { name: 'x_0', labelLatex: 'L_0', defaultValue: 10, min: 1, max: 25, step: 1 },
+      ],
+      plot: {
+        kind: '2d',
+        xVar: 'x',
+        xDomain: [1, 25],
+        xLabelVi: 'Độ dài chuỗi sinh ra (L tokens)',
+        xLabelEn: 'Generated Sequence Length (L tokens)',
+        yLabelVi: 'Điểm xếp hạng chuỗi Score(L)',
+        yLabelEn: 'Sequence Ranking Score(L)',
+        probeVar: 'x_0',
+        series: [
+          { id: 'beam-norm', label: 'Chuẩn hoá: (L·logP) / L^α', latex: '\\frac{1}{L^\\alpha}\\sum_{t=1}^L \\log P_t', mathExpr: '(x * logp) / (x ^ alpha)', color: MK.green },
+          { id: 'beam-raw', label: 'Gốc (α=0): L·logP', latex: '\\sum_{t=1}^L \\log P_t', mathExpr: 'x * logp', color: MK.pink, dashed: true },
+        ],
+      },
+      table: {
+        evalPoints: [1, 3, 5, 10, 15, 20],
+        symbols: [
+          { symbolLatex: 'w', meaningVi: 'Độ rộng chùm (Beam width): w=1 là Tham lam (Greedy), w→∞ là Vét cạn', meaningEn: 'Beam width (w=1 recovers Greedy; large w approaches Exhaustive)', shapeOrDomain: 'w ∈ ℕ⁺ (thường 4–10)', codeEquiv: 'num_beams=4' },
+          { symbolLatex: 'w \\cdot |\\mathcal{V}|', meaningVi: 'Số ứng viên mở rộng cần chấm điểm tại mỗi bước thời gian t', meaningEn: 'Candidate extensions scored per decoding step t', shapeOrDomain: 'O(w·|V|·T) thay vì |V|ᵀ', codeEquiv: 'topk(scores.view(-1), k=w)' },
+          { symbolLatex: '\\alpha', meaningVi: 'Hệ số phạt độ dài (α=0 không chuẩn hoá, α=1 trung bình mỗi token, chuẩn D2L α=0.75)', meaningEn: 'Length penalty exponent (D2L standard α = 0.75)', shapeOrDomain: 'α ∈ [0, 1]', codeEquiv: 'length_penalty=0.75' },
+        ],
+      },
+      diagram: {
+        primaryDiagram: 'mermaid',
+        mermaid: {
+          code: `flowchart LR
+  P0["Bước t-1: Giữ top-w tiền tố"] --> Exp["Mở rộng toàn từ vựng: w · |V| ứng viên"]
+  Exp --> Score["Cộng dồn log P / L^α"]
+  Score --> Prune["Cắt tỉa (Prune): Chỉ giữ lại top-w chuỗi cao nhất"]`,
+          captionVi: 'Chu trình Mở rộng (w·|V|) → Chấm điểm → Cắt tỉa (top-w) của Beam Search',
+          captionEn: 'Beam Search Expand (w·|V|) → Score → Prune (top-w) loop',
         },
       },
     };

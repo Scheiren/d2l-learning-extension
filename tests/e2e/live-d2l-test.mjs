@@ -347,6 +347,14 @@ try {
       shot: 'live-studio-conv2d.png',
     },
     {
+      name: 'Ch 7.6 LeNet (nn.Sequential 4D Shapes)',
+      url: 'https://d2l.ai/chapter_convolutional-neural-networks/lenet.html',
+      expectSelector: 'svg',
+      expectText: /Conv2D|LeNet|Tích chập|Minh hoạ/i,
+      shot: null,
+      checkSequentialShapes: true,
+    },
+    {
       name: 'Ch 8 ResNet',
       url: 'https://d2l.ai/chapter_convolutional-modern/resnet.html',
       expectSelector: 'svg',
@@ -358,6 +366,14 @@ try {
       url: 'https://d2l.ai/chapter_recurrent-neural-networks/rnn.html',
       expectSelector: 'svg',
       expectText: /RNN|BPTT|Gradient Clipping/i,
+      shot: null,
+    },
+    {
+      name: 'Ch 10 Beam Search',
+      url: 'https://d2l.ai/chapter_recurrent-modern/beam-search.html',
+      sectionMatch: /Beam Search/i,
+      expectSelector: 'svg',
+      expectText: /Beam Search|L\^α/i,
       shot: null,
     },
     {
@@ -375,6 +391,14 @@ try {
     p.on('pageerror', (e) => pageErrors.push(`${ch.name}: ${e.message}`));
     await p.goto(ch.url, { waitUntil: 'networkidle', timeout: 45000 });
     await p.waitForTimeout(1200);
+    if (ch.checkSequentialShapes) {
+      const seqInlays = await p.locator('.d2l-mk-shape-inlay').allTextContents();
+      assert.ok(
+        seqInlays.some((t) => /flatten|\(\d+|B,\s*\d+/i.test(t)),
+        `Expected multi-layer nn.Sequential shape inlays on live lenet.html, got: ${seqInlays.slice(0, 6).join(' | ')}`,
+      );
+      console.log(`✓ LIVE LeNet nn.Sequential 4D CNN shape inlays verified (${seqInlays.length} annotations)`);
+    }
     const chip = ch.sectionMatch
       ? p
           .locator('section')
@@ -416,6 +440,19 @@ try {
       await studioBroadcast.waitForTimeout(250);
       const predBody = (await studioBroadcast.textContent('body')) || '';
       assert.ok(predBody.includes('Chính xác'), 'Expected Predict-Before-Reveal confirmation');
+
+      // Verify new Progressive Deep Explain tab ("Giải thích")
+      await studioBroadcast.getByRole('button', { name: /^Giải thích$/i }).click();
+      await studioBroadcast.waitForTimeout(250);
+      const explainBody = (await studioBroadcast.textContent('body')) || '';
+      assert.ok(
+        explainBody.includes('Trọng tâm riêng của mục này') &&
+          explainBody.includes('Nhắc cực gọn từ chương trước'),
+        'Expected Progressive Deep Explain tab with focused steps + 1-line prior recall',
+      );
+      await studioBroadcast.screenshot({ path: path.join(shotDir, 'live-studio-deep-explain.png') });
+      await studioBroadcast.getByRole('button', { name: /^Đồ thị$/i }).click();
+      await studioBroadcast.waitForTimeout(200);
 
       await studioBroadcast.getByRole('button', { name: /Lưu sổ tay/i }).click();
       await studioBroadcast.waitForTimeout(350);

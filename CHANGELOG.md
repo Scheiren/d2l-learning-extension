@@ -2,6 +2,15 @@
 
 All notable changes to **D2L Monokai & Visual Learning Studio** are documented here.
 
+## [1.2.0] - 2027-01-02
+
+### Progressive Chapter-Scoped Pedagogy, Plot-First Ergonomics & 4D CNN Shapes
+- **Progressive Chapter-Aware Deep Explanation Tab (`Giải thích` / `Deep Guide`):** Added a dedicated section-focused explanation engine (`progressive-explanations.ts`) that detects the active chapter stage (`Ch.1`–`Ch.15`), avoids re-explaining earlier-chapter basics (compressing them into a single ≤20-word 1-line recall), and delivers deep subsection-specific breakdowns (*Core Problem Solved*, *3–4 Step Derivation/Mechanics*, and *Practical Pitfalls* such as Masked Softmax `-1e6` vs `0`, `AdamW` decoupled decay, `LayerNorm` vs `BatchNorm`, Pre-Activation ResNet).
+- **Prior-Chapter Symbol Folding & Prerequisite Fading:** In later chapters (`Ch > 1`), `TableView` automatically folds baseline primitives already taught in earlier chapters (`shape`, `stride`, `ᵀ`, `Σ`, basic logits) behind a 1-line expandable footer so focal symbols stay prominent; `Prerequisites` in `Ch > 3` condense into a 1-line summary with `[Ôn nhanh]`.
+- **Plot-First Laptop Ergonomics:** Reordered `VisualWorkspaceCard` so Modality Tabs + Active Plot/Diagram + Parameter Sliders sit immediately above the fold on 768px–900px laptop screens without vertical scrolling; `Predict-Before-Reveal` supports 1-click folding once answered.
+- **4D CNN & `nn.Sequential` Tensor Shape Inlay Engine v2:** Upgraded `tensor-shape-inlay.ts` to propagate 4D `(B, C, H, W)` shapes layer-by-layer across multi-line `nn.Sequential` pipelines (`Conv2d`/`LazyConv2d`, `MaxPool2d`/`AvgPool2d`, `AdaptiveAvgPool2d`, `Flatten`, `Linear`/`LazyLinear`), plus `.unsqueeze`, `.squeeze`, `.permute`, `.transpose(d0, d1)`, `torch.bmm`, and explicit `# ✕ broadcast mismatch` warnings.
+- **Exercise-Specific Hints & Zero-Eval Math Quick-Check:** Upgraded `exercise-workbench.ts` to link directly to `Equation X.Y.Z` references and problem-specific math (Hessian/convexity, FP32 `LogSumExp`, Conv MACs/params, Dropout variance) and embedded a live zero-`eval` formula calculator right inside each exercise's Scratchpad.
+
 ## [1.1.0] - 2027-01-02
 
 ### Cognitive-Science Learning Engine Overhaul (All 7 Offline Modules)

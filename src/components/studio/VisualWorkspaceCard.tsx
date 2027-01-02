@@ -1,10 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { SelectionBundle } from '../../types/selection';
 import type { LanguageCode } from '../../types/settings';
 import type { StudioTab, VisualSpec } from '../../types/visual-spec';
 import { t } from '../../i18n/messages';
+import { detectChapterStage } from '../../learning/progressive-explanations';
+import type { PrerequisiteLink } from '../../learning/prerequisite-graph';
 import { KaTeXMath } from '../common/KaTeXMath';
 import { ClarityHeader } from './ClarityHeader';
+import { DeepExplainTab } from './DeepExplainTab';
 import { LearningBoostBar } from './PredictChallengeBar';
 import { ParameterSliders } from './ParameterSliders';
 import { PlotView } from './PlotView';
@@ -13,7 +16,6 @@ import {
   DiagramView,
   type MermaidRendererComponent,
 } from './DiagramView';
-import type { PrerequisiteLink } from '../../learning/prerequisite-graph';
 
 interface VisualWorkspaceCardProps {
   selection: SelectionBundle;
@@ -23,6 +25,7 @@ interface VisualWorkspaceCardProps {
   compactInline?: boolean;
   aiLoading?: boolean;
   canGoBack?: boolean;
+  masteredUrlPaths?: Set<string>;
   MermaidRenderer?: MermaidRendererComponent;
   onRequestAiEnhance?: () => void;
   onPinToPage?: (paramValues: Record<string, number>) => void;
@@ -34,6 +37,22 @@ interface VisualWorkspaceCardProps {
   onCloseInline?: () => void;
 }
 
+function buildOrderedTabs(spec: VisualSpec): StudioTab[] {
+  const base: StudioTab[] =
+    spec.availableTabs && spec.availableTabs.length > 0
+      ? [...spec.availableTabs]
+      : spec.plot
+        ? ['plot', 'table', 'diagram']
+        : ['diagram', 'table'];
+
+  if (!base.includes('explain')) {
+    // Insert Deep Explain right after the primary visual tab (plot or diagram)
+    const insertAt = Math.min(1, base.length);
+    base.splice(insertAt, 0, 'explain');
+  }
+  return base;
+}
+
 export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
   selection,
   spec,
@@ -42,6 +61,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
   compactInline = false,
   aiLoading = false,
   canGoBack = false,
+  masteredUrlPaths,
   MermaidRenderer,
   onRequestAiEnhance,
   onPinToPage,
@@ -52,12 +72,8 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
   onHighlightCode,
   onCloseInline,
 }) => {
-  const tabs: StudioTab[] =
-    spec.availableTabs && spec.availableTabs.length > 0
-      ? spec.availableTabs
-      : spec.plot
-        ? ['plot', 'table', 'diagram']
-        : ['diagram', 'table'];
+  const tabs = useMemo(() => buildOrderedTabs(spec), [spec]);
+  const currentChapter = useMemo(() => detectChapterStage(selection), [selection]);
 
   const initialTab: StudioTab = tabs.includes(spec.primaryTab)
     ? spec.primaryTab
@@ -72,12 +88,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
       defaults[p.name] = initialParams?.[p.name] ?? p.defaultValue;
     }
     setParamValues(defaults);
-    const nextTabs =
-      spec.availableTabs && spec.availableTabs.length > 0
-        ? spec.availableTabs
-        : spec.plot
-          ? (['plot', 'table', 'diagram'] as StudioTab[])
-          : (['diagram', 'table'] as StudioTab[]);
+    const nextTabs = buildOrderedTabs(spec);
     setActiveTab(
       nextTabs.includes(spec.primaryTab) ? spec.primaryTab : nextTabs[0],
     );
@@ -94,8 +105,8 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
 
   return (
     <div className={compactInline ? 'mk-inline-card' : undefined}>
-      {/* Title, Metadata, Formulas & Actions */}
-      <div className="mk-card">
+      {/* Compact Header, Formulas & Actions */}
+      <div className="mk-card" style={{ padding: '9px 11px', marginBottom: 8 }}>
         <div
           style={{
             display: 'flex',
@@ -105,7 +116,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
           }}
         >
           <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 4 }}>
               {canGoBack && onGoBack && (
                 <button
                   type="button"
@@ -121,17 +132,14 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
               >
                 {badgeLabel}
               </span>
-              <span
-                className="mk-badge"
-                style={{ color: 'var(--mk-green)' }}
-              >
-                {selection.mode.toUpperCase()}
+              <span className="mk-badge" style={{ color: 'var(--mk-green)' }}>
+                CH.{currentChapter} · {selection.mode.toUpperCase()}
               </span>
             </div>
             <div
               style={{
                 fontWeight: 700,
-                fontSize: 14,
+                fontSize: 13.8,
                 letterSpacing: '-0.01em',
                 color: 'var(--mk-fg)',
               }}
@@ -153,14 +161,10 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
           )}
         </div>
 
-        <p style={{ margin: '6px 0 0', color: 'var(--mk-fg-muted)', fontSize: 12.2 }}>
-          {lang === 'vi' ? spec.summaryVi : spec.summaryEn}
-        </p>
-
         {selection.formulas.length > 0 && (
-          <div className="mk-formula-chips">
-            {selection.formulas.slice(0, 5).map((f) => (
-              <div key={f.id} className="mk-formula-chip">
+          <div className="mk-formula-chips" style={{ marginTop: 7 }}>
+            {selection.formulas.slice(0, 4).map((f) => (
+              <div key={f.id} className="mk-formula-chip" style={{ padding: '4px 8px' }}>
                 <KaTeXMath tex={f.cleanLatex} />
               </div>
             ))}
@@ -172,9 +176,9 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              gap: 6,
-              marginTop: 10,
-              paddingTop: 9,
+              gap: 5,
+              marginTop: 8,
+              paddingTop: 7,
               borderTop: '1px solid var(--mk-border)',
             }}
           >
@@ -182,6 +186,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
               <button
                 type="button"
                 className="mk-btn mk-btn-ai"
+                style={{ padding: '4px 9px', fontSize: 11.5 }}
                 disabled={aiLoading}
                 onClick={onRequestAiEnhance}
               >
@@ -192,6 +197,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
               <button
                 type="button"
                 className="mk-btn"
+                style={{ padding: '4px 9px', fontSize: 11.5 }}
                 onClick={() => onPinToPage(paramValues)}
               >
                 {t(lang, 'pinToPage')}
@@ -201,6 +207,7 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
               <button
                 type="button"
                 className="mk-btn"
+                style={{ padding: '4px 9px', fontSize: 11.5 }}
                 onClick={() => onSaveNote(paramValues)}
               >
                 {t(lang, 'saveNotebook')}
@@ -213,21 +220,83 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
       {/* 3-Layer Pedagogical Clarity Banner */}
       <ClarityHeader spec={spec} paramValues={paramValues} lang={lang} />
 
-      {/* Active Learning Layer: Prerequisites, 10s Predict-Before-Reveal, Failure Lab & Scratch-Concise */}
-      {!compactInline && (
-        <LearningBoostBar
+      {/* PLOT-FIRST ERGONOMICS: Modality Tabs + Active Canvas + Sliders immediately above the fold */}
+      <div
+        className="mk-tabs"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)`, marginBottom: 8 }}
+      >
+        {tabs.includes('plot') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'plot' ? 'active' : ''}`}
+            onClick={() => setActiveTab('plot')}
+          >
+            {t(lang, 'tabPlot')}
+          </button>
+        )}
+        {tabs.includes('diagram') && tabs[0] === 'diagram' && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
+            onClick={() => setActiveTab('diagram')}
+          >
+            {t(lang, 'tabDiagram')}
+          </button>
+        )}
+        {tabs.includes('explain') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'explain' ? 'active' : ''}`}
+            onClick={() => setActiveTab('explain')}
+          >
+            {t(lang, 'tabExplain')}
+          </button>
+        )}
+        {tabs.includes('table') && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'table' ? 'active' : ''}`}
+            onClick={() => setActiveTab('table')}
+          >
+            {t(lang, 'tabTable')}
+          </button>
+        )}
+        {tabs.includes('diagram') && tabs[0] !== 'diagram' && (
+          <button
+            type="button"
+            className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
+            onClick={() => setActiveTab('diagram')}
+          >
+            {t(lang, 'tabDiagram')}
+          </button>
+        )}
+      </div>
+
+      {activeTab === 'plot' && spec.plot && (
+        <PlotView plot={spec.plot} paramValues={paramValues} lang={lang} />
+      )}
+      {activeTab === 'explain' && (
+        <DeepExplainTab spec={spec} selection={selection} lang={lang} />
+      )}
+      {activeTab === 'table' && (
+        <TableView
           spec={spec}
-          selection={selection}
+          paramValues={paramValues}
           lang={lang}
-          onApplyParams={(patch) =>
-            setParamValues((prev) => ({ ...prev, ...patch }))
-          }
-          onSelectPrereq={onSelectPrereq}
-          onPredictionCorrect={onPredictionCorrect}
+          currentChapter={currentChapter}
+          onHighlightCode={onHighlightCode}
+        />
+      )}
+      {activeTab === 'diagram' && (
+        <DiagramView
+          diagram={spec.diagram}
+          paramValues={paramValues}
+          lang={lang}
+          MermaidRenderer={MermaidRenderer}
         />
       )}
 
-      {/* Synchronized Interactive Parameter Sliders */}
+      {/* Synchronized Interactive Parameter Sliders right next to the Plot */}
       <ParameterSliders
         parameters={spec.parameters}
         values={paramValues}
@@ -242,57 +311,19 @@ export const VisualWorkspaceCard: React.FC<VisualWorkspaceCardProps> = ({
         }}
       />
 
-      {/* Adaptive Modality Switcher */}
-      <div
-        className="mk-tabs"
-        style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
-      >
-        {tabs.includes('plot') && (
-          <button
-            type="button"
-            className={`mk-tab ${activeTab === 'plot' ? 'active' : ''}`}
-            onClick={() => setActiveTab('plot')}
-          >
-            {t(lang, 'tabPlot')}
-          </button>
-        )}
-        {tabs.includes('table') && (
-          <button
-            type="button"
-            className={`mk-tab ${activeTab === 'table' ? 'active' : ''}`}
-            onClick={() => setActiveTab('table')}
-          >
-            {t(lang, 'tabTable')}
-          </button>
-        )}
-        {tabs.includes('diagram') && (
-          <button
-            type="button"
-            className={`mk-tab ${activeTab === 'diagram' ? 'active' : ''}`}
-            onClick={() => setActiveTab('diagram')}
-          >
-            {t(lang, 'tabDiagram')}
-          </button>
-        )}
-      </div>
-
-      {activeTab === 'plot' && spec.plot && (
-        <PlotView plot={spec.plot} paramValues={paramValues} lang={lang} />
-      )}
-      {activeTab === 'table' && (
-        <TableView
+      {/* Active Learning Layer: Predict 10s, Failure Lab, Faded Prerequisites & Scratch-Concise */}
+      {!compactInline && (
+        <LearningBoostBar
           spec={spec}
-          paramValues={paramValues}
+          selection={selection}
           lang={lang}
-          onHighlightCode={onHighlightCode}
-        />
-      )}
-      {activeTab === 'diagram' && (
-        <DiagramView
-          diagram={spec.diagram}
-          paramValues={paramValues}
-          lang={lang}
-          MermaidRenderer={MermaidRenderer}
+          currentChapter={currentChapter}
+          masteredUrlPaths={masteredUrlPaths}
+          onApplyParams={(patch) =>
+            setParamValues((prev) => ({ ...prev, ...patch }))
+          }
+          onSelectPrereq={onSelectPrereq}
+          onPredictionCorrect={onPredictionCorrect}
         />
       )}
     </div>

@@ -17,7 +17,7 @@
 | :---: | :---: |
 | ![Monokai Dark Mode trên ndarray.html](docs/screenshots/live-ndarray-monokai.png) | ![Gom nhóm công thức trên calculus.html](docs/screenshots/live-calculus-group-selection.png) |
 
-### 2. Visual Learning Studio (`v1.1.0` — Monokai Phẳng + 7 Mô-đun Học tập Nhận thức)
+### 2. Visual Learning Studio (`v1.2.0` — Giải thích Luỹ tiến theo Chương + Bố cục Plot-First)
 | Đồ thị 2D, Dự đoán 10s & Thế số sống | Chuẩn $\ell_p$ & Vector 2D (`linear-algebra.html`) | Softmax & Xác suất (`softmax-regression.html`) | Lưới Tensor 10 phép toán (`ndarray.html`) |
 | :---: | :---: | :---: | :---: |
 | ![PlotView](docs/screenshots/live-studio-plot.png) | ![VectorNorm](docs/screenshots/live-studio-vector-norm.png) | ![SoftmaxBars](docs/screenshots/live-studio-softmax-bars.png) | ![TensorGrid](docs/screenshots/live-studio-tensor-broadcast.png) |
@@ -43,7 +43,10 @@
   - **Đồ thị chuyên biệt 5 chế độ (tự ẩn tab Đồ thị với các mục thuần cấu trúc Tensor/Pandas):** Đường cong 2D + đạo hàm $f'(x)$ + tiếp tuyến động + cực trị; **Cát tuyến tiến tới Tiếp tuyến** ($\Delta h \to 0$); **Quỹ đạo SGD** (hội tụ / dao động / phân kỳ); **Không gian Vector 2D** (hình cầu đơn vị chuẩn $\ell_p$, tích vô hướng & góc $\theta$, vector riêng); **Biểu đồ cột Xác suất & Bit-layout** (Softmax $\tau$, Bayes chẩn đoán y khoa, Luật Số Lớn, IEEE-754 `float32/float16/int64`); và bề mặt 3D Loss Landscape.
   - **Bảng biểu & Giải phẫu Ký hiệu:** Bảng giá trị sống (cho phép nhập thêm điểm kiểm chứng & copy Markdown), Từ điển Ký hiệu & Tensor Shape (tự động mở mặc định cho mục không có đồ thị số), Bảng đối chiếu.
   - **Hình vẽ 10 phép toán Tensor/Pandas & Autograd `detach()`:** Lưới **Tensor & Pandas** (`Broadcasting`, `Reshape`, `Slice`, `Concat`, `Reduce/keepdims`, `Transpose`, `MatMul`, `In-Place id(Z)`, `DataFrame NaN/One-Hot`, `Create`) với thanh quy tắc 3 bước & mũi tên nguồn gốc SVG; **Đồ thị tính toán Reverse-Mode Autograd** có bộ lọc `All / Forward / Backward`, công tắc ngắt gradient **`detach()`**, và thanh giải phẫu Chain Rule; cùng **Sơ đồ Mermaid**.
-- **🧠 Bộ 7 Công cụ Tăng tốc Hiệu quả Học tập (`v1.1.0` — 100% Offline):**
+- **📖 Giải thích Chuyên sâu Luỹ tiến theo Chương (`v1.2.0` — Tab `Giải thích`):**
+  - Tự nhận diện cấp độ chương (`Ch.1` → `Ch.15`): **không nhắc lại dài dòng kiến thức chương cũ** (chỉ tóm gọn thành 1 dòng nhắc nhớ ≤20 từ và tự gập nhóm ký hiệu nền trong `Bảng biểu`), dành trọn không gian giải thích sâu **Trọng tâm riêng của tiểu mục hiện tại • Cơ chế & Biến đổi từng bước • Bẫy thực chiến dễ nhầm** (như Masked Softmax `−1e6` vs `0`, `AdamW` decoupled decay, `BatchNorm` vs `LayerNorm`, `1×1 Conv`).
+  - **Bố cục Plot-First chống mỏi cuộn:** Đồ thị và Thanh trượt luôn nằm liền kề ngay nửa trên khung nhìn laptop mà không cần cuộn trang.
+- **🧠 Bộ 7 Công cụ Tăng tốc Hiệu quả Học tập (`100% Offline`):**
   1. **Hover Reference Peek & Symbol Trace (*ScholarPhi*):** Di chuột lên `Equation / Figure / Section` (kể cả khác chương) để xem trước không cần cuộn trang; tự tô sáng đồng bộ biến toán học trong các công thức và ô code xung quanh.
   2. **Inline Tensor Shape Gutter & Scratch ↔ Concise:** Tự suy luận & gắn chú thích `# → (m, n) [broadcast / keepdim]` dọc lề phải dòng code Python, liên kết bấm từ bảng ký hiệu nhảy thẳng tới dòng code tương ứng, kèm thẻ đối chiếu *From-Scratch vs Concise*.
   3. **Dự đoán 10 giây (`Predict-Before-Reveal`) & Kịch bản Phá thử:** Đặt câu hỏi dự đoán trước khi thanh trượt tự chạy chứng minh + nút 1-click phá thử mô hình (`η phân kỳ`, `d_k bão hoà`, `bỏ padding`).
@@ -133,13 +136,13 @@ Mở SidePanel (`Alt+V`) → bấm nút **`🤖 AI`**:
 │   ├── i18n/                    # Bilingual VI / EN dictionary
 │   └── storage/                 # Typed chrome.storage.local & IndexedDB notebook store
 └── tests/
-    ├── unit/                    # 15 Vitest suites (39 unit & React UI integration tests)
-    └── e2e/                     # Automated Chromium MV3, AI proxy, 3-theme & 9-chapter live d2l.ai verification
+    ├── unit/                    # 16 Vitest suites (43 unit & React UI integration tests)
+    └── e2e/                     # Automated Chromium MV3, AI proxy, 3-theme & 10-chapter live d2l.ai verification
 ```
 
 ```bash
 npm run compile    # Kiểm tra TypeScript strict
-npm run test:unit  # Chạy 39 unit & React UI integration tests
+npm run test:unit  # Chạy 43 unit & React UI integration tests
 npm run test:e2e   # Chạy kiểm thử E2E trên Chromium MV3 thật + AI Proxy + 3 Theme
 npm run build      # Build bản production tại .output/chrome-mv3
 npm run zip        # Đóng gói file .zip sẵn sàng phát hành

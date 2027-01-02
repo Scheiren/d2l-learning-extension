@@ -11,7 +11,10 @@ import {
   type MarginNote,
 } from '../storage/learning-store';
 import { inferPythonLineShapes } from './tensor-shape-inlay';
-import { generateOfflineExerciseHints } from './exercise-workbench';
+import {
+  evaluateQuickCheckExpression,
+  generateOfflineExerciseHints,
+} from './exercise-workbench';
 
 const SHAPE_INLAY_CLASS = 'd2l-mk-shape-inlay';
 const SHAPE_TOGGLE_CLASS = 'd2l-mk-shape-toggle';
@@ -158,7 +161,21 @@ export async function syncExerciseWorkbench(
   items.forEach((li, idx) => {
     const exId = `ex-${idx + 1}`;
     const exText = (li.textContent ?? '').trim();
-    const hints = generateOfflineExerciseHints(exText, chapterFormulas, pageTitle, lang);
+    const localLatex = Array.from(li.querySelectorAll<HTMLElement>('[data-d2l-tex]'))
+      .slice(0, 3)
+      .map((el) => normalizeD2LLatex(el.dataset.d2lTex ?? '', 'ex-loc', false).cleanLatex)
+      .filter((s) => s.length > 3);
+    const refEqs = Array.from(li.querySelectorAll<HTMLAnchorElement>('a[href*="#eq-"]'))
+      .map((a) => (a.textContent ?? '').trim())
+      .filter(Boolean);
+    const hints = generateOfflineExerciseHints(
+      exText,
+      chapterFormulas,
+      pageTitle,
+      lang,
+      localLatex,
+      refEqs,
+    );
 
     const bar = doc.createElement('div');
     bar.className = EX_BOX_CLASS;
@@ -249,11 +266,31 @@ export async function syncExerciseWorkbench(
           : `${t(lang, 'exerciseHint')} (Ẩn)`;
     });
 
-    // 4. Local Scratchpad button & textarea
+    // 4. Local Scratchpad + Inline Zero-Eval Math Quick-Check Evaluator
     const padBtn = mkFlatBtn(
       scratchpads[exId] ? `${t(lang, 'exerciseScratchpad')} *` : t(lang, 'exerciseScratchpad'),
       '#bdb9a6',
     );
+    const padWrap = doc.createElement('div');
+    padWrap.style.cssText = 'display: none; margin-top: 6px;';
+
+    const quickRow = doc.createElement('div');
+    quickRow.style.cssText = 'display: flex; align-items: center; gap: 6px; margin-bottom: 5px;';
+    const quickInput = doc.createElement('input');
+    quickInput.type = 'text';
+    quickInput.placeholder = t(lang, 'quickCheckPlaceholder');
+    quickInput.style.cssText =
+      'flex: 1; padding: 4px 7px; background: #272822; color: #66d9ef; border: 1px solid #3e3d32; border-radius: 3px; font-family: Consolas, monospace; font-size: 11px;';
+    const quickOut = doc.createElement('span');
+    quickOut.style.cssText =
+      'min-width: 72px; font-family: Consolas, monospace; font-size: 11.5px; font-weight: 700; color: #a6e22e;';
+    quickOut.textContent = '= —';
+    quickInput.addEventListener('input', () => {
+      const res = evaluateQuickCheckExpression(quickInput.value);
+      quickOut.textContent = res !== null ? `= ${res}` : '= —';
+    });
+    quickRow.append(quickInput, quickOut);
+
     const padArea = doc.createElement('textarea');
     padArea.value = scratchpads[exId] ?? '';
     padArea.placeholder =
@@ -261,7 +298,7 @@ export async function syncExerciseWorkbench(
         ? 'Ghi nháp công thức, nhận xét hoặc lời giải của bạn (tự lưu cục bộ)...'
         : 'Write your derivation notes or solution draft (auto-saved locally)...';
     padArea.style.cssText =
-      'display: none; width: 100%; min-height: 58px; margin-top: 6px; padding: 6px 8px; background: #272822; color: #f8f8f2; border: 1px solid #3e3d32; border-radius: 3px; font-family: Consolas, monospace; font-size: 11.5px; resize: vertical;';
+      'width: 100%; min-height: 56px; padding: 6px 8px; background: #272822; color: #f8f8f2; border: 1px solid #3e3d32; border-radius: 3px; font-family: Consolas, monospace; font-size: 11.5px; resize: vertical;';
     let saveTimer: number | undefined;
     padArea.addEventListener('input', () => {
       scratchpads[exId] = padArea.value;
@@ -273,12 +310,14 @@ export async function syncExerciseWorkbench(
         }));
       }, 300);
     });
+    padWrap.append(quickRow, padArea);
+
     padBtn.addEventListener('click', () => {
-      padArea.style.display = padArea.style.display === 'none' ? 'block' : 'none';
+      padWrap.style.display = padWrap.style.display === 'none' ? 'block' : 'none';
     });
 
     controls.append(chkLabel, tryBtn, hintBtn, padBtn);
-    bar.append(controls, hintBox, padArea);
+    bar.append(controls, hintBox, padWrap);
     li.appendChild(bar);
   });
 }

@@ -30,6 +30,7 @@ import {
 } from '../../src/learning/fsrs-engine';
 import {
   deleteRecallCardsForNote,
+  getAllChapterProgress,
   listRecallCards,
   updateChapterProgress,
   upsertRecallCards,
@@ -133,6 +134,7 @@ export const SidePanelApp: React.FC = () => {
   const [showNotesDrawer, setShowNotesDrawer] = useState(false);
   const [notes, setNotes] = useState<SavedVisualNote[]>([]);
   const [recallCards, setRecallCards] = useState<RecallCard[]>([]);
+  const [masteredUrlPaths, setMasteredUrlPaths] = useState<Set<string>>(new Set());
   const [prevSelection, setPrevSelection] = useState<SelectionBundle | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
@@ -162,10 +164,21 @@ export const SidePanelApp: React.FC = () => {
     }
   };
 
+  const refreshMasteredPaths = () => {
+    void getAllChapterProgress().then((all) => {
+      const s = new Set<string>();
+      for (const [k, v] of Object.entries(all)) {
+        if (v.predictionsCorrect > 0 || v.solvedExercises.length > 0) s.add(k);
+      }
+      setMasteredUrlPaths(s);
+    });
+  };
+
   useEffect(() => {
     void getSettings().then(setSettings);
     void listSavedNotes().then(setNotes);
     void listRecallCards().then(setRecallCards);
+    refreshMasteredPaths();
     void getActiveSelection().then((active) => {
       if (active) loadSelection(active);
     });
@@ -402,7 +415,7 @@ export const SidePanelApp: React.FC = () => {
     void updateChapterProgress(selection.pageUrl, selection.pageTitle, (cur) => ({
       ...cur,
       predictionsCorrect: cur.predictionsCorrect + 1,
-    }));
+    })).then(() => refreshMasteredPaths());
   };
 
   const lang = settings.lang;
@@ -685,6 +698,7 @@ export const SidePanelApp: React.FC = () => {
             initialParams={savedParams}
             aiLoading={aiLoading}
             canGoBack={Boolean(prevSelection)}
+            masteredUrlPaths={masteredUrlPaths}
             MermaidRenderer={MermaidDiagram}
             onRequestAiEnhance={() => void handleAiEnhance()}
             onPinToPage={(params) => void handlePinToPage(params)}

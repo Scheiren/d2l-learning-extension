@@ -11,7 +11,7 @@ export const VisualArchetypeSchema = z.enum([
   'symbolic-identity',
 ]);
 
-export const StudioTabSchema = z.enum(['plot', 'table', 'diagram']);
+export const StudioTabSchema = z.enum(['plot', 'explain', 'table', 'diagram']);
 
 export const ParameterSpecSchema = z.object({
   name: z.string().min(1),
@@ -120,6 +120,7 @@ export const SymbolRowSchema = z.object({
   meaningEn: z.string().min(1),
   shapeOrDomain: z.string().min(1),
   codeEquiv: z.string().min(1),
+  introducedInChapter: z.number().int().min(1).max(25).optional(),
 });
 
 export const ComparisonRowSchema = z.object({

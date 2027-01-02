@@ -6,12 +6,14 @@ import {
   exportTableToMarkdown,
 } from '../../engine/table-evaluator';
 import { t } from '../../i18n/messages';
+import { partitionSymbolsByChapterStage } from '../../learning/progressive-explanations';
 import { KaTeXMath } from '../common/KaTeXMath';
 
 interface TableViewProps {
   spec: VisualSpec;
   paramValues: Record<string, number>;
   lang: LanguageCode;
+  currentChapter?: number;
   onHighlightCode?: (codeFragment: string) => void;
 }
 
@@ -19,6 +21,7 @@ export const TableView: React.FC<TableViewProps> = ({
   spec,
   paramValues,
   lang,
+  currentChapter = 1,
   onHighlightCode,
 }) => {
   const hasEvalTable = Boolean(spec.plot && spec.table.evalPoints.length > 0);
@@ -28,10 +31,17 @@ export const TableView: React.FC<TableViewProps> = ({
   const [customPoints, setCustomPoints] = useState<number[]>([]);
   const [probeInput, setProbeInput] = useState('');
   const [copied, setCopied] = useState(false);
+  const [showPriorSymbols, setShowPriorSymbols] = useState(false);
+
+  const { focused: focusedSymbols, prior: priorSymbols } = useMemo(
+    () => partitionSymbolsByChapterStage(spec.table.symbols, currentChapter),
+    [spec.table.symbols, currentChapter],
+  );
 
   useEffect(() => {
     setSubTab(hasEvalTable ? 'eval' : 'symbols');
     setCustomPoints([]);
+    setShowPriorSymbols(false);
   }, [spec, hasEvalTable]);
 
   const evaluated = useMemo(
@@ -223,59 +233,85 @@ export const TableView: React.FC<TableViewProps> = ({
       )}
 
       {subTab === 'symbols' && (
-        <div className="mk-table-wrap">
-          <table className="mk-table">
-            <thead>
-              <tr>
-                <th>{t(lang, 'colSymbol')}</th>
-                <th>{t(lang, 'colMeaning')}</th>
-                <th>{t(lang, 'colShapeDomain')}</th>
-                <th>{t(lang, 'colCodeEquiv')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {spec.table.symbols.map((sym, i) => (
-                <tr key={`sym-${i}`}>
-                  <td style={{ color: '#66d9ef', fontWeight: 600 }}>
-                    <KaTeXMath tex={sym.symbolLatex} />
-                  </td>
-                  <td>{lang === 'vi' ? sym.meaningVi : sym.meaningEn}</td>
-                  <td className="mk-mono" style={{ color: '#e6db74' }}>
-                    {sym.shapeOrDomain}
-                  </td>
-                  <td className="mk-mono" style={{ color: '#a6e22e', fontSize: 11.5 }}>
-                    {onHighlightCode ? (
-                      <button
-                        type="button"
-                        onClick={() => onHighlightCode(sym.codeEquiv)}
-                        title={
-                          lang === 'vi'
-                            ? 'Bấm để chiếu sáng dòng code tương ứng trên d2l.ai'
-                            : 'Click to highlight matching Python code on d2l.ai'
-                        }
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          color: '#a6e22e',
-                          fontFamily: 'inherit',
-                          fontSize: 'inherit',
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          textDecoration: 'underline dotted',
-                        }}
-                      >
-                        {sym.codeEquiv}
-                      </button>
-                    ) : (
-                      sym.codeEquiv
-                    )}
-                  </td>
+        <>
+          <div className="mk-table-wrap">
+            <table className="mk-table">
+              <thead>
+                <tr>
+                  <th>{t(lang, 'colSymbol')}</th>
+                  <th>{t(lang, 'colMeaning')}</th>
+                  <th>{t(lang, 'colShapeDomain')}</th>
+                  <th>{t(lang, 'colCodeEquiv')}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {(showPriorSymbols
+                  ? [...focusedSymbols, ...priorSymbols]
+                  : focusedSymbols
+                ).map((sym, i) => (
+                  <tr key={`sym-${i}`}>
+                    <td style={{ color: '#66d9ef', fontWeight: 600 }}>
+                      <KaTeXMath tex={sym.symbolLatex} />
+                    </td>
+                    <td>{lang === 'vi' ? sym.meaningVi : sym.meaningEn}</td>
+                    <td className="mk-mono" style={{ color: '#e6db74' }}>
+                      {sym.shapeOrDomain}
+                    </td>
+                    <td className="mk-mono" style={{ color: '#a6e22e', fontSize: 11.5 }}>
+                      {onHighlightCode ? (
+                        <button
+                          type="button"
+                          onClick={() => onHighlightCode(sym.codeEquiv)}
+                          title={
+                            lang === 'vi'
+                              ? 'Bấm để chiếu sáng dòng code tương ứng trên d2l.ai'
+                              : 'Click to highlight matching Python code on d2l.ai'
+                          }
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            color: '#a6e22e',
+                            fontFamily: 'inherit',
+                            fontSize: 'inherit',
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            textDecoration: 'underline dotted',
+                          }}
+                        >
+                          {sym.codeEquiv}
+                        </button>
+                      ) : (
+                        sym.codeEquiv
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {priorSymbols.length > 0 && (
+            <button
+              type="button"
+              className="mk-btn"
+              style={{
+                marginTop: 7,
+                width: '100%',
+                fontSize: 11,
+                color: 'var(--mk-fg-muted)',
+                background: 'var(--mk-bg-input)',
+              }}
+              onClick={() => setShowPriorSymbols((v) => !v)}
+            >
+              {showPriorSymbols
+                ? lang === 'vi'
+                  ? `Ẩn bớt ký hiệu chương trước (${priorSymbols.length})`
+                  : `Fold earlier-chapter symbols (${priorSymbols.length})`
+                : `${t(lang, 'priorSymbolsFolded')} (${priorSymbols.length}) — ${lang === 'vi' ? 'Bấm để xem' : 'Expand'}`}
+            </button>
+          )}
+        </>
       )}
 
       {subTab === 'compare' && spec.table.comparisons && (
